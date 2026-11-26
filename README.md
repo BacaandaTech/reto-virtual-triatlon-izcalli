@@ -127,3 +127,8 @@ La exportación/compartido ya no depende de capturar el DOM. Ahora la imagen fin
 ## Compatibilidad de título del reto
 
 La columna recomendada es `titulo_reto`. Por compatibilidad, también se acepta `nombre_reto`, pero `titulo_reto` tiene prioridad.
+
+
+## Ajuste v10
+
+Las tarjetas de natación, ciclismo y carrera en la imagen para compartir usan colores sólidos oficiales, sin rectángulos interiores.
