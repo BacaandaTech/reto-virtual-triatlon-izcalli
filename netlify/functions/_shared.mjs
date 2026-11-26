@@ -117,3 +117,25 @@ export function safeProfile(participant) {
     disciplinas_permitidas: allowedByModality[participant.modalidad],
   };
 }
+
+
+export async function sessionAdmin(req) {
+  const auth = req.headers.get("authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!token) return null;
+
+  const sessions = getStore("reto-admin-sessions");
+  const session = await sessions.get(token, { type: "json", consistency: "strong" });
+
+  if (!session || !session.user || !session.expiresAt) return null;
+  if (Date.now() > new Date(session.expiresAt).getTime()) return null;
+  return session;
+}
+
+export function adminParticipantProfile(participant) {
+  return {
+    ...safeProfile(participant),
+    correo: participant.correo,
+    activo: participant.activo,
+  };
+}
