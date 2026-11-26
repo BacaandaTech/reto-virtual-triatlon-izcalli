@@ -397,7 +397,6 @@ async function renderFinisherCanvas() {
   if (!state) throw new Error('Sin datos para compartir.');
   const p = state.participant;
   const s = state.summary;
-  const summary = activitySummary();
 
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
@@ -406,7 +405,8 @@ async function renderFinisherCanvas() {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
-  const [logoMain, logoRayo, sponsors, swimIcon, bikeIcon, runIcon, medal] = await Promise.all([
+  const [bgImage, logoMain, logoRayo, sponsors, swimIcon, bikeIcon, runIcon, medal] = await Promise.all([
+    loadImage('/assets/finisher-bg.png'),
     loadImage('/assets/logo-izcalli-full.webp'),
     loadImage('/assets/logo-rayo-bike-white.png'),
     loadImage('/assets/patrocinadores-tt.png'),
@@ -415,114 +415,121 @@ async function renderFinisherCanvas() {
     loadImage('/assets/icon-carrera.png'),
     loadImage('/assets/medalla-finisher.png'),
   ]);
+
   const icons = { natacion: swimIcon, ciclismo: bikeIcon, carrera: runIcon };
-  const order = ['natacion', 'ciclismo', 'carrera'];
   const colors = { natacion: '#0064a9', ciclismo: '#4fa121', carrera: '#ef2559' };
 
   ctx.clearRect(0, 0, 1080, 1350);
-  roundRectPath(ctx, 0, 0, 1080, 1350, 34);
-  ctx.save();
-  ctx.clip();
 
-  const bg = ctx.createLinearGradient(0, 0, 1080, 1350);
-  bg.addColorStop(0, '#551527');
-  bg.addColorStop(0.35, '#220a13');
-  bg.addColorStop(0.72, '#0c0811');
-  bg.addColorStop(1, '#08060c');
-  ctx.fillStyle = bg;
+  // Approved burgundy textured background, cropped to fill 4:5 canvas.
+  const coverScale = Math.max(1080 / bgImage.width, 1350 / bgImage.height);
+  const bgW = bgImage.width * coverScale;
+  const bgH = bgImage.height * coverScale;
+  ctx.drawImage(bgImage, (1080 - bgW) / 2, (1350 - bgH) / 2, bgW, bgH);
+
+  // Slight dark veil for consistent text contrast.
+  const veil = ctx.createLinearGradient(0, 0, 1080, 1350);
+  veil.addColorStop(0, 'rgba(28,0,9,0.08)');
+  veil.addColorStop(0.55, 'rgba(20,0,8,0.18)');
+  veil.addColorStop(1, 'rgba(8,0,5,0.28)');
+  ctx.fillStyle = veil;
   ctx.fillRect(0, 0, 1080, 1350);
 
-  const glow1 = ctx.createRadialGradient(200, 100, 10, 200, 100, 360);
-  glow1.addColorStop(0, 'rgba(79,161,33,0.18)');
-  glow1.addColorStop(1, 'rgba(79,161,33,0)');
-  ctx.fillStyle = glow1; ctx.fillRect(0,0,1080,1350);
-  const glow2 = ctx.createRadialGradient(920, 1230, 10, 920, 1230, 300);
-  glow2.addColorStop(0, 'rgba(239,37,89,0.14)');
-  glow2.addColorStop(1, 'rgba(239,37,89,0)');
-  ctx.fillStyle = glow2; ctx.fillRect(0,0,1080,1350);
+  // Top brand row.
+  ctx.drawImage(logoMain, 58, 38, 190, 190);
+  ctx.strokeStyle = 'rgba(255,255,255,0.58)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(274, 60); ctx.lineTo(274, 198); ctx.stroke();
+  drawText(ctx, 'RETO DE', 306, 92, { size: 28, weight: 700, color: '#fff', letterSpacing: 2 });
+  drawText(ctx, 'KILÓMETROS', 306, 130, { size: 28, weight: 700, color: '#fff', letterSpacing: 2 });
 
-  ctx.fillStyle = '#0064a9'; ctx.fillRect(0, 0, 360, 10);
-  ctx.fillStyle = '#4fa121'; ctx.fillRect(360, 0, 360, 10);
-  ctx.fillStyle = '#ef2559'; ctx.fillRect(720, 0, 360, 10);
-  ctx.fillStyle = '#0064a9'; ctx.fillRect(0, 1340, 360, 10);
-  ctx.fillStyle = '#4fa121'; ctx.fillRect(360, 1340, 360, 10);
-  ctx.fillStyle = '#ef2559'; ctx.fillRect(720, 1340, 360, 10);
-  strokeRoundRect(ctx, 1.5, 1.5, 1077, 1347, 34, 'rgba(255,255,255,0.12)', 3);
+  // Finisher headline.
+  drawText(ctx, 'FINISHER', 92, 287, { size: 90, weight: 900, color: '#fff', fontStyle: 'italic' });
+  drawText(ctx, 'TRIATLÓN IZCALLI 2026', 110, 323, { size: 24, weight: 600, color: '#fff', letterSpacing: 4 });
+  ctx.fillStyle = '#0064a9'; ctx.fillRect(110, 346, 128, 8);
+  ctx.fillStyle = '#4fa121'; ctx.fillRect(238, 346, 128, 8);
+  ctx.fillStyle = '#ef2559'; ctx.fillRect(366, 346, 128, 8);
 
-  // Header text and logo
-  ctx.drawImage(logoMain, 48, 48, 130, 130);
-  drawText(ctx, '¡RETO COMPLETADO!', 200, 78, { size: 26, weight: 900, color: '#95ff3f', letterSpacing: 2 });
-  const cTitle = challengeTitle(p);
-  const cTitleSize = fitText(ctx, cTitle, 520, 64, 900);
-  drawText(ctx, cTitle, 200, 150, { size: cTitleSize, weight: 900, color: '#fff' });
-  drawText(ctx, `Competidor #${p.numero_competidor} · ${p.modalidad_label}`, 200, 194, { size: 26, weight: 500, color: 'rgba(255,255,255,0.78)' });
+  // Medal, large on right as approved.
+  ctx.drawImage(medal, 560, -70, 520, 805);
 
-  // Medal and name
-  ctx.drawImage(medal, 650, 58, 350, 460);
-  const first = firstName(p.nombre_completo);
-  drawText(ctx, `¡Felicidades, ${first}!`, 48, 308, { size: 74, weight: 900, color: '#fff' });
-  drawText(ctx, 'Ya eres finisher de tu reto virtual.', 48, 356, { size: 32, weight: 600, color: 'rgba(255,255,255,0.86)' });
-  drawText(ctx, p.nombre_completo, 48, 408, { size: 38, weight: 700, color: 'rgba(255,255,255,0.94)' });
+  // Athlete name and badges.
+  const athleteNameSize = fitText(ctx, p.nombre_completo, 540, 70, 900);
+  drawText(ctx, p.nombre_completo, 48, 450, { size: athleteNameSize, weight: 900, color: '#fff' });
+  fillRoundRect(ctx, 48, 476, 128, 58, 28, '#ef2559');
+  drawText(ctx, `#${p.numero_competidor}`, 112, 516, { size: 29, weight: 900, color: '#fff', align: 'center' });
+  fillRoundRect(ctx, 194, 476, 172, 58, 28, 'rgba(26,61,12,0.55)');
+  strokeRoundRect(ctx, 194, 476, 172, 58, 28, '#7dff2b', 2);
+  drawText(ctx, p.modalidad_label, 280, 516, { size: 28, weight: 800, color: '#fff', align: 'center' });
 
-  // Stat boxes
-  fillRoundRect(ctx, 48, 452, 290, 150, 28, 'rgba(255,255,255,0.05)');
-  strokeRoundRect(ctx, 48, 452, 290, 150, 28, 'rgba(255,255,255,0.12)', 2);
-  drawText(ctx, 'TOTAL RECORRIDO', 72, 492, { size: 20, weight: 800, color: 'rgba(255,255,255,0.72)', letterSpacing: 2 });
-  drawText(ctx, `${fmt(s.total)} km`, 72, 570, { size: 56, weight: 900, color: '#95ff3f' });
+  // Completion message.
+  ctx.save();
+  ctx.translate(56, 585);
+  ctx.rotate(-0.02);
+  ctx.fillStyle = '#7dff2b';
+  ctx.fillRect(0, -30, 16, 50);
+  drawText(ctx, '¡Reto completado!', 34, 0, { size: 42, weight: 900, color: '#fff', fontStyle: 'italic' });
+  ctx.restore();
+  drawText(ctx, `Has alcanzado la meta del`, 92, 626, { size: 27, weight: 500, color: '#fff' });
+  drawText(ctx, `${challengeTitle(p)} 2026.`, 92, 662, { size: 27, weight: 500, color: '#fff' });
 
-  fillRoundRect(ctx, 360, 452, 290, 150, 28, 'rgba(255,255,255,0.05)');
-  strokeRoundRect(ctx, 360, 452, 290, 150, 28, 'rgba(255,255,255,0.12)', 2);
-  drawText(ctx, 'META', 384, 492, { size: 20, weight: 800, color: 'rgba(255,255,255,0.72)', letterSpacing: 2 });
-  drawText(ctx, `${fmt(p.meta_km)} km`, 384, 570, { size: 56, weight: 900, color: '#fff' });
+  // Accumulated result box.
+  fillRoundRect(ctx, 48, 704, 618, 146, 30, 'rgba(74,0,20,0.25)');
+  strokeRoundRect(ctx, 48, 704, 618, 146, 30, 'rgba(255,255,255,0.38)', 2);
+  drawText(ctx, 'TOTAL ACUMULADO', 78, 746, { size: 22, weight: 800, color: '#fff', letterSpacing: 3 });
+  drawText(ctx, fmt(s.total), 78, 824, { size: 78, weight: 900, color: '#7dff2b' });
+  drawText(ctx, 'km', 252, 824, { size: 42, weight: 800, color: '#fff' });
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(380, 730); ctx.lineTo(380, 826); ctx.stroke();
+  fillRoundRect(ctx, 414, 734, 62, 62, 31, '#7dff2b');
+  drawText(ctx, '✓', 445, 779, { size: 38, weight: 900, color: '#25510d', align: 'center' });
+  drawText(ctx, '100%', 488, 786, { size: 54, weight: 900, color: '#7dff2b' });
+  drawText(ctx, 'COMPLETADO', 490, 820, { size: 18, weight: 800, color: '#fff', letterSpacing: 2 });
 
-  fillRoundRect(ctx, 672, 452, 360, 150, 28, 'rgba(255,255,255,0.05)');
-  strokeRoundRect(ctx, 672, 452, 360, 150, 28, 'rgba(255,255,255,0.12)', 2);
-  drawText(ctx, 'ACTIVIDADES REGISTRADAS', 696, 492, { size: 20, weight: 800, color: 'rgba(255,255,255,0.72)', letterSpacing: 1.5 });
-  drawText(ctx, `${summary.total}`, 696, 570, { size: 62, weight: 900, color: '#fff' });
-  drawText(ctx, summary.total === 1 ? 'sesión' : 'sesiones', 800, 570, { size: 28, weight: 600, color: 'rgba(255,255,255,0.82)' });
-
-  drawText(ctx, 'Resumen de tus actividades y distancias', 48, 650, { size: 28, weight: 800, color: '#fff' });
-
-  const cardY = 682;
-  const cardW = 312;
-  const cardH = 176;
-  const gap = 22;
+  // Discipline summary - same approved distribution, no cards.
+  const cols = [170, 520, 870];
+  const order = ['natacion', 'ciclismo', 'carrera'];
+  const yIcon = 905;
+  const yLabel = 985;
+  const yValue = 1040;
   for (let i = 0; i < order.length; i++) {
     const key = order[i];
-    const x = 48 + i * (cardW + gap);
     const d = s.disciplines[key];
-    fillRoundRect(ctx, x, cardY, cardW, cardH, 28, colors[key]);
-    strokeRoundRect(ctx, x, cardY, cardW, cardH, 28, 'rgba(255,255,255,0.16)', 2);
-    ctx.drawImage(icons[key], x + 18, cardY + 18, 56, 56);
-    drawText(ctx, disciplineMeta[key].label.toUpperCase(), x + 18, cardY + 106, { size: 22, weight: 800, color: 'rgba(255,255,255,0.84)', letterSpacing: 2 });
-    drawText(ctx, `${fmt(d.realizado)} / ${fmt(d.objetivo)} km`, x + 18, cardY + 146, { size: 27, weight: 900, color: '#fff' });
-    drawText(ctx, `${summary.byDiscipline[key]} ${summary.byDiscipline[key] === 1 ? 'actividad' : 'actividades'}`, x + 18, cardY + 168, { size: 16, weight: 600, color: 'rgba(255,255,255,0.82)' });
+    const x = cols[i];
+    ctx.drawImage(icons[key], x - 34, yIcon - 34, 68, 68);
+    ctx.fillStyle = colors[key];
+    ctx.fillRect(x - 70, yIcon + 45, 140, 8);
+    drawText(ctx, disciplineMeta[key].label.toUpperCase(), x, yLabel, { size: 24, weight: 800, color: '#fff', align: 'center', letterSpacing: 3 });
+    drawText(ctx, `${fmt(d.realizado)} km`, x, yValue, { size: 42, weight: 900, color: '#fff', align: 'center' });
   }
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(345, 885); ctx.lineTo(345, 1045); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(695, 885); ctx.lineTo(695, 1045); ctx.stroke();
 
-  // Completion status block
-  fillRoundRect(ctx, 48, 894, 984, 152, 28, 'rgba(255,255,255,0.045)');
-  strokeRoundRect(ctx, 48, 894, 984, 152, 28, 'rgba(255,255,255,0.10)', 2);
-  drawText(ctx, 'RESULTADO FINAL', 72, 938, { size: 20, weight: 800, color: 'rgba(255,255,255,0.72)', letterSpacing: 2 });
-  drawText(ctx, '100% completado · Meta alcanzada', 72, 996, { size: 38, weight: 900, color: '#95ff3f' });
-  drawText(ctx, `Fecha límite del reto: ${CHALLENGE_DEADLINE_LABEL}`, 72, 1034, { size: 24, weight: 500, color: 'rgba(255,255,255,0.82)' });
+  // Date strip exactly like the approved artwork.
+  drawText(ctx, '▣', 58, 1110, { size: 32, weight: 700, color: '#fff' });
+  drawText(ctx, 'Reto del 1 de noviembre al 20 de diciembre de 2026', 105, 1106, { size: 25, weight: 600, color: '#fff' });
 
-  ctx.drawImage(logoRayo, 52, 1078, 118, 50);
-  drawText(ctx, 'TRIATLÓN IZCALLI 2026', 1020, 1106, { size: 28, weight: 800, color: 'rgba(255,255,255,0.85)', align: 'right', letterSpacing: 1 });
+  // Footer divider and sponsor row.
+  ctx.strokeStyle = 'rgba(255,255,255,0.70)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(48, 1148); ctx.lineTo(1032, 1148); ctx.stroke();
+  drawText(ctx, 'CON EL APOYO DE', 540, 1198, { size: 22, weight: 800, color: '#fff', align: 'center', letterSpacing: 4 });
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(48, 1142); ctx.lineTo(1032, 1142); ctx.stroke();
-  drawText(ctx, 'CON EL APOYO DE', 540, 1195, { size: 22, weight: 800, color: 'rgba(255,255,255,0.74)', align: 'center', letterSpacing: 2 });
-  const sponsorMaxW = 920;
-  const sponsorMaxH = 120;
+  // Rayo logo is kept separate at far left, then sponsors centered in remaining area.
+  ctx.drawImage(logoRayo, 52, 1230, 118, 50);
+  const sponsorMaxW = 790;
+  const sponsorMaxH = 88;
   const ratio = Math.min(sponsorMaxW / sponsors.width, sponsorMaxH / sponsors.height);
   const sw = sponsors.width * ratio;
   const sh = sponsors.height * ratio;
-  const sx = (1080 - sw) / 2;
-  const sy = 1218;
+  const sx = 210 + (820 - sw) / 2;
+  const sy = 1210 + (95 - sh) / 2;
   ctx.drawImage(sponsors, sx, sy, sw, sh);
 
-  ctx.restore();
   return canvas;
 }
 
