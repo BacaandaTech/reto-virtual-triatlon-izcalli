@@ -15,7 +15,20 @@ Portal del participante preparado para Netlify.
 - Cálculo automático de kilómetros realizados, restantes y porcentaje.
 - Persistencia de actividades y sesiones con Netlify Blobs.
 - Diseño responsive, pensado primero para celular.
-- Sin carga de imágenes.
+- Funcionalidad **Compartir mi avance** con generación de imagen PNG.
+- Branding con logo Izcalli, logo Rayo Bike Team y paleta oficial:
+  - `#6a1b32`
+  - `#ef2559`
+  - `#4fa121`
+  - `#0064a9`
+
+## Activos visuales
+
+Los logos viven en `public/assets/`:
+
+- `logo-izcalli-full.webp`
+- `logo-izcalli-white.png`
+- `logo-rayo-bike-white.png`
 
 ## CSV maestro
 
@@ -26,7 +39,7 @@ El archivo está en:
 Columnas obligatorias:
 
 ```csv
-referencia,numero_competidor,nombre_completo,correo,modalidad,nado_km,ciclismo_km,carrera_km,meta_km,activo
+referencia,numero_competidor,nombre_completo,correo,modalidad,nombre_reto,nado_km,ciclismo_km,carrera_km,meta_km,activo
 ```
 
 Reglas:
@@ -38,6 +51,7 @@ Reglas:
 - DUATLON debe tener `nado_km = 0`.
 - SWIM_RUN debe tener `ciclismo_km = 0`.
 - `activo`: TRUE/FALSE (también acepta SI/NO, YES/NO, 1/0).
+- `nombre_reto` se muestra en el panel del participante y en la imagen de compartir.
 
 Para actualizar participantes:
 1. Reemplaza `data/participants.csv`.
@@ -80,12 +94,13 @@ El CSV actual contiene:
 
 - número: `001`
 - correo: `rodrigo@mail.com`
+- reto: `IRONMAN 70.3`
 
 Úsalos para probar el acceso una vez publicado.
 
 ## Datos
 
-Las actividades se guardan en el store `reto-activities`.
+Las actividades se guardan en el store `reto-activity-log`.
 Las sesiones se guardan en `reto-sessions`.
 
 Netlify Blobs persiste estos datos entre deploys del mismo sitio.

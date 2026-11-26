@@ -23,7 +23,9 @@ export function json(data, status = 200) {
   return Response.json(data, {
     status,
     headers: {
-      "Cache-Control": "no-store",
+      "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+      "Pragma": "no-cache",
+      "Expires": "0",
       "X-Content-Type-Options": "nosniff",
     },
   });
@@ -48,20 +50,31 @@ export async function sessionParticipant(req) {
 }
 
 export async function getActivities(referencia) {
-  const store = getStore("reto-activities");
-  const listed = await store.list({ prefix: `${referencia}/` });
-  const values = await Promise.all(
-    listed.blobs.map(b => store.get(b.key, { type: "json", consistency: "strong" }))
-  );
-  return values
+  const store = getStore("reto-activity-log");
+  const data = await store.get(referencia, { type: "json", consistency: "strong" });
+
+  const activities = Array.isArray(data?.activities) ? data.activities : [];
+  return activities
     .filter(Boolean)
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 }
 
+export async function saveActivities(referencia, activities) {
+  const store = getStore("reto-activity-log");
+  await store.setJSON(referencia, {
+    referencia,
+    updatedAt: new Date().toISOString(),
+    activities,
+  });
+}
+
 export function summarize(participant, activities) {
   const done = { natacion: 0, ciclismo: 0, carrera: 0 };
+
   for (const a of activities) {
-    if (done[a.disciplina] !== undefined) done[a.disciplina] += Number(a.km) || 0;
+    if (done[a.disciplina] !== undefined) {
+      done[a.disciplina] += Number(a.km) || 0;
+    }
   }
 
   for (const key of Object.keys(done)) {
@@ -81,7 +94,9 @@ export function summarize(participant, activities) {
       objetivo: target,
       realizado: done[d],
       restante: Math.max(0, Math.round((target - done[d]) * 100) / 100),
-      porcentaje: target > 0 ? Math.min(100, Math.round((done[d] / target) * 1000) / 10) : 0,
+      porcentaje: target > 0
+        ? Math.min(100, Math.round((done[d] / target) * 1000) / 10)
+        : 0,
     };
   }
 
@@ -95,6 +110,7 @@ export function safeProfile(participant) {
     nombre_completo: participant.nombre_completo,
     modalidad: participant.modalidad,
     modalidad_label: modalityLabels[participant.modalidad],
+    nombre_reto: participant.nombre_reto || "",
     meta_km: participant.meta_km,
     metas: participant.metas,
     disciplinas_permitidas: allowedByModality[participant.modalidad],

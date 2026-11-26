@@ -8,12 +8,14 @@ export default async (req) => {
     if (!participant) return json({ error: "Sesión no válida o expirada." }, 401);
 
     const activities = await getActivities(participant.referencia);
+
     return json({
       participant: safeProfile(participant),
       summary: summarize(participant, activities),
       activities,
     });
-  } catch {
+  } catch (error) {
+    console.error("me error", error);
     return json({ error: "No fue posible cargar tu avance." }, 500);
   }
 };

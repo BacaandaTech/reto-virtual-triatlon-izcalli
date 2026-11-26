@@ -1,15 +1,17 @@
 const $ = (id) => document.getElementById(id);
 const loginView = $("login-view");
 const appView = $("app-view");
+const dashboardView = $("dashboard-view");
+const shareView = $("share-view");
 const loginForm = $("login-form");
 const dialog = $("activity-dialog");
 const activityForm = $("activity-form");
 const tokenKey = "retoVirtualToken";
 
 const disciplineMeta = {
-  natacion: { label: "Natación", icon: "🏊" },
-  ciclismo: { label: "Ciclismo", icon: "🚴" },
-  carrera: { label: "Carrera", icon: "🏃" },
+  natacion: { label: "Natación", icon: "🏊", color: "#0064a9" },
+  ciclismo: { label: "Ciclismo", icon: "🚴", color: "#4fa121" },
+  carrera: { label: "Carrera", icon: "🏃", color: "#ef2559" },
 };
 
 let state = null;
@@ -42,6 +44,7 @@ function showToast(text) {
 async function api(path, options = {}) {
   const res = await fetch(path, {
     ...options,
+    cache: "no-store",
     headers: {
       "Content-Type": "application/json",
       ...authHeaders(),
@@ -78,7 +81,19 @@ async function loadDashboard() {
   state = data;
   loginView.classList.add("hidden");
   appView.classList.remove("hidden");
+  showDashboard();
   render();
+}
+
+function showDashboard() {
+  dashboardView.classList.remove("hidden");
+  shareView.classList.add("hidden");
+}
+
+function showShareView() {
+  renderShareCard();
+  dashboardView.classList.add("hidden");
+  shareView.classList.remove("hidden");
 }
 
 function render() {
@@ -88,6 +103,9 @@ function render() {
   $("athlete-number").textContent = `#${p.numero_competidor}`;
   $("athlete-modality").textContent = p.modalidad_label;
   $("athlete-name").textContent = firstName(p.nombre_completo);
+  const challenge = $("challenge-name");
+  if (challenge) challenge.textContent = p.nombre_reto || "Reto de kilómetros";
+
   $("total-km").textContent = fmt(s.total);
   $("goal-km").textContent = `${fmt(p.meta_km)} km`;
   $("remaining-km").textContent = fmt(s.remaining);
@@ -105,6 +123,7 @@ function render() {
   renderDisciplines();
   renderHistory();
   renderDisciplineOptions();
+  renderShareCard();
 }
 
 function renderDisciplines() {
@@ -171,12 +190,91 @@ function renderDisciplineOptions() {
   if (first) first.checked = true;
 }
 
+function renderShareCard() {
+  if (!state) return;
+  const p = state.participant;
+  const s = state.summary;
+
+  $("share-challenge-name").textContent = p.nombre_reto || "Reto de kilómetros";
+  $("share-athlete-name").textContent = p.nombre_completo;
+  $("share-athlete-number").textContent = `#${p.numero_competidor}`;
+  $("share-athlete-modality").textContent = p.modalidad_label;
+  $("share-total-km").textContent = fmt(s.total);
+  $("share-goal-km").textContent = `${fmt(p.meta_km)} km`;
+  $("share-percent").textContent = fmt(s.pct);
+  $("share-progress-fill").style.width = `${s.pct}%`;
+
+  const wrap = $("share-discipline-grid");
+  wrap.innerHTML = "";
+  for (const key of p.disciplinas_permitidas) {
+    const meta = disciplineMeta[key];
+    const d = s.disciplines[key];
+    const el = document.createElement("div");
+    el.className = `share-discipline-card ${key}`;
+    el.innerHTML = `
+      <div class="icon">${meta.icon}</div>
+      <div class="label">${meta.label}</div>
+      <div class="value">${fmt(d.realizado)} <small>/ ${fmt(d.objetivo)} km</small></div>`;
+    wrap.appendChild(el);
+  }
+}
+
 function openDialog() {
   $("activity-error").textContent = "";
   $("activity-km").value = "";
   $("activity-date").value = today();
   $("activity-date").max = today();
   dialog.showModal();
+}
+
+async function generateShareBlob() {
+  renderShareCard();
+  const card = $("share-card");
+  const canvas = await window.html2canvas(card, {
+    backgroundColor: null,
+    scale: 3,
+    useCORS: true,
+    logging: false,
+  });
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+}
+
+async function downloadShareImage() {
+  const blob = await generateShareBlob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const p = state.participant;
+  link.href = url;
+  link.download = `avance-${p.numero_competidor}.png`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function nativeShareImage() {
+  const blob = await generateShareBlob();
+  const p = state.participant;
+  const file = new File([blob], `avance-${p.numero_competidor}.png`, { type: "image/png" });
+  const text = `${p.nombre_completo} lleva ${fmt(state.summary.total)} km de ${fmt(p.meta_km)} km en ${p.nombre_reto || 'su reto'}.`;
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    await navigator.share({
+      title: "Mi avance en el reto",
+      text,
+      files: [file],
+    });
+    return;
+  }
+
+  if (navigator.share) {
+    await navigator.share({ title: "Mi avance en el reto", text });
+    showToast("Tu dispositivo no permite compartir la imagen. La descargamos mejor.");
+    await downloadShareImage();
+    return;
+  }
+
+  await downloadShareImage();
 }
 
 loginForm.addEventListener("submit", async (e) => {
@@ -212,9 +310,14 @@ activityForm.addEventListener("submit", async (e) => {
         fecha: $("activity-date").value,
       }),
     });
+    state = {
+      participant: data.participant || state.participant,
+      summary: data.summary,
+      activities: data.activities || [data.activity, ...(state.activities || [])],
+    };
+    render();
     dialog.close();
     showToast(`¡Listo! Sumaste ${fmt(data.activity.km)} km.`);
-    await loadDashboard();
   } catch (err) {
     $("activity-error").textContent = err.message;
   } finally {
@@ -224,9 +327,29 @@ activityForm.addEventListener("submit", async (e) => {
 });
 
 $("open-activity").addEventListener("click", openDialog);
-document.querySelectorAll(".open-activity-alt").forEach(b => b.addEventListener("click", openDialog));
+document.addEventListener("click", (e) => {
+  if (e.target.classList.contains("open-activity-alt")) openDialog();
+});
 $("close-dialog").addEventListener("click", () => dialog.close());
 $("logout").addEventListener("click", () => logout());
+$("open-share").addEventListener("click", showShareView);
+$("back-dashboard").addEventListener("click", showDashboard);
+$("download-share").addEventListener("click", async () => {
+  try {
+    await downloadShareImage();
+  } catch (e) {
+    console.error(e);
+    showToast("No se pudo generar la imagen.");
+  }
+});
+$("native-share").addEventListener("click", async () => {
+  try {
+    await nativeShareImage();
+  } catch (e) {
+    console.error(e);
+    showToast("No se pudo compartir en este dispositivo.");
+  }
+});
 
 (async function init() {
   $("activity-date").max = today();
