@@ -29,6 +29,7 @@ Los logos viven en `public/assets/`:
 - `logo-izcalli-full.webp`
 - `logo-izcalli-white.png`
 - `logo-rayo-bike-white.png`
+- `patrocinadores-tt.png`
 
 ## CSV maestro
 
@@ -108,3 +109,5 @@ Netlify Blobs persiste estos datos entre deploys del mismo sitio.
 ## Nota de seguridad
 
 Correo + número de competidor es una validación ligera, adecuada al flujo solicitado, pero no equivale a autenticación fuerte. No almacenes información sensible adicional en el portal sin cambiar el sistema de acceso.
+
+- La imagen de compartir incluye la franja de patrocinadores en la parte inferior.

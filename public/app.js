@@ -9,9 +9,9 @@ const activityForm = $("activity-form");
 const tokenKey = "retoVirtualToken";
 
 const disciplineMeta = {
-  natacion: { label: "Natación", icon: "🏊", color: "#0064a9" },
-  ciclismo: { label: "Ciclismo", icon: "🚴", color: "#4fa121" },
-  carrera: { label: "Carrera", icon: "🏃", color: "#ef2559" },
+  natacion: { label: "Natación", icon: "/assets/icon-natacion.png", color: "#0064a9" },
+  ciclismo: { label: "Ciclismo", icon: "/assets/icon-ciclismo.png", color: "#4fa121" },
+  carrera: { label: "Carrera", icon: "/assets/icon-carrera.png", color: "#ef2559" },
 };
 
 let state = null;
@@ -138,7 +138,7 @@ function renderDisciplines() {
     const card = document.createElement("article");
     card.className = `discipline-card ${key} ${enabled ? "" : "disabled"}`;
     card.innerHTML = `
-      <div class="discipline-icon">${meta.icon}</div>
+      <div class="discipline-icon"><img src="${meta.icon}" alt="${meta.label}"></div>
       <h3>${meta.label}</h3>
       <div class="discipline-stat">${fmt(d.realizado)} <small>/ ${fmt(d.objetivo)} km</small></div>
       <div class="mini-track"><div class="mini-fill" style="width:${d.porcentaje}%"></div></div>
@@ -162,12 +162,12 @@ function renderHistory() {
 
   empty.classList.add("hidden");
   list.innerHTML = activities.map(a => {
-    const meta = disciplineMeta[a.disciplina] || { icon:"•", label:a.disciplina_label || a.disciplina };
+    const meta = disciplineMeta[a.disciplina] || { icon:"", label:a.disciplina_label || a.disciplina };
     const date = new Date(`${a.fecha}T12:00:00`);
     const dateText = date.toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric"});
     return `
       <article class="history-item">
-        <div class="history-icon">${meta.icon}</div>
+        <div class="history-icon">${meta.icon ? `<img src="${meta.icon}" alt="${meta.label}">` : ""}</div>
         <div><h3>${meta.label}</h3><p>${dateText}</p></div>
         <div class="history-km">+${fmt(a.km)} km</div>
       </article>`;
@@ -183,7 +183,7 @@ function renderDisciplineOptions() {
     label.className = "choice";
     label.innerHTML = `
       <input type="radio" name="disciplina" value="${key}" required>
-      <span><b>${meta.icon}</b>${meta.label}</span>`;
+      <span><img src="${meta.icon}" alt="${meta.label}">${meta.label}</span>`;
     wrap.appendChild(label);
   }
   const first = wrap.querySelector("input");
@@ -212,7 +212,7 @@ function renderShareCard() {
     const el = document.createElement("div");
     el.className = `share-discipline-card ${key}`;
     el.innerHTML = `
-      <div class="icon">${meta.icon}</div>
+      <div class="icon"><img src="${meta.icon}" alt="${meta.label}"></div>
       <div class="label">${meta.label}</div>
       <div class="value">${fmt(d.realizado)} <small>/ ${fmt(d.objetivo)} km</small></div>`;
     wrap.appendChild(el);
@@ -230,13 +230,24 @@ function openDialog() {
 async function generateShareBlob() {
   renderShareCard();
   const card = $("share-card");
-  const canvas = await window.html2canvas(card, {
+  await document.fonts?.ready;
+
+  const source = await window.html2canvas(card, {
     backgroundColor: null,
-    scale: 3,
+    scale: 2,
     useCORS: true,
     logging: false,
   });
-  return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+
+  const output = document.createElement("canvas");
+  output.width = 1080;
+  output.height = 1350;
+  const ctx = output.getContext("2d");
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(source, 0, 0, output.width, output.height);
+
+  return new Promise((resolve) => output.toBlob(resolve, "image/png", 1));
 }
 
 async function downloadShareImage() {
