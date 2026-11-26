@@ -3,6 +3,7 @@ import path from "node:path";
 
 const REQUIRED = [
   "referencia",
+  "public_id",
   "numero_competidor",
   "nombre_completo",
   "correo",
@@ -96,6 +97,7 @@ for (const col of REQUIRED) {
 
 const index = Object.fromEntries(headers.map((h, i) => [h, i]));
 const seenRefs = new Set();
+const seenPublicIds = new Set();
 const seenNumbers = new Set();
 
 const participants = rows.slice(1).map((r, i) => {
@@ -103,6 +105,7 @@ const participants = rows.slice(1).map((r, i) => {
   const get = key => String(r[index[key]] ?? "").trim();
 
   const referencia = get("referencia");
+  const publicId = get("public_id");
   const numero = get("numero_competidor").padStart(3, "0");
   const nombre = get("nombre_completo");
   const correo = get("correo").toLowerCase();
@@ -112,13 +115,15 @@ const participants = rows.slice(1).map((r, i) => {
     : (headers.includes("nombre_reto") ? get("nombre_reto") : "");
   const activo = normalizeActive(get("activo"));
 
-  if (!referencia || !numero || !nombre || !correo) {
-    throw new Error(`Fila ${rowNumber}: referencia, número, nombre y correo son obligatorios.`);
+  if (!referencia || !publicId || !numero || !nombre || !correo) {
+    throw new Error(`Fila ${rowNumber}: referencia, public_id, número, nombre y correo son obligatorios.`);
   }
   if (seenRefs.has(referencia)) throw new Error(`Referencia duplicada: ${referencia}`);
+  if (seenPublicIds.has(publicId)) throw new Error(`public_id duplicado: ${publicId}`);
   if (seenNumbers.has(numero)) throw new Error(`Número de competidor duplicado: ${numero}`);
 
   seenRefs.add(referencia);
+  seenPublicIds.add(publicId);
   seenNumbers.add(numero);
 
   const goals = {
@@ -144,6 +149,7 @@ const participants = rows.slice(1).map((r, i) => {
 
   return {
     referencia,
+    public_id: publicId,
     numero_competidor: numero,
     nombre_completo: nombre,
     correo,
