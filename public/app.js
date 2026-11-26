@@ -129,7 +129,7 @@ function render() {
   $("athlete-modality").textContent = p.modalidad_label;
   $("athlete-name").textContent = firstName(p.nombre_completo);
   const challenge = $("challenge-name");
-  if (challenge) challenge.textContent = p.nombre_reto || "Reto de kilómetros";
+  if (challenge) challenge.textContent = p.titulo_reto || p.nombre_reto || "Reto de kilómetros";
 
   $("total-km").textContent = fmt(s.total);
   $("goal-km").textContent = `${fmt(p.meta_km)} km`;
@@ -221,7 +221,7 @@ function renderShareCard() {
   const p = state.participant;
   const s = state.summary;
 
-  $("share-challenge-name").textContent = p.nombre_reto || "Reto de kilómetros";
+  $("share-challenge-name").textContent = p.titulo_reto || p.nombre_reto || "Reto de kilómetros";
   $("share-athlete-name").textContent = p.nombre_completo;
   $("share-athlete-number").textContent = `#${p.numero_competidor}`;
   $("share-athlete-modality").textContent = p.modalidad_label;
@@ -253,38 +253,243 @@ function openDialog() {
   dialog.showModal();
 }
 
-async function generateShareBlob() {
-  renderShareCard();
-  await document.fonts?.ready;
 
-  const original = $("share-card");
-  const clone = original.cloneNode(true);
-  clone.id = "share-card-export";
-  clone.style.position = "fixed";
-  clone.style.left = "-20000px";
-  clone.style.top = "0";
-  clone.style.width = "1080px";
-  clone.style.height = "1350px";
-  clone.style.transform = "none";
-  clone.style.maxWidth = "none";
-  clone.style.zIndex = "-1";
-  document.body.appendChild(clone);
+function roundRectPath(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
 
-  await waitForImages(clone);
+function fillRoundRect(ctx, x, y, w, h, r, fillStyle) {
+  ctx.save();
+  roundRectPath(ctx, x, y, w, h, r);
+  ctx.fillStyle = fillStyle;
+  ctx.fill();
+  ctx.restore();
+}
 
-  const canvas = await window.html2canvas(clone, {
-    backgroundColor: null,
-    width: 1080,
-    height: 1350,
-    scale: 1,
-    useCORS: true,
-    logging: false,
-    windowWidth: 1080,
-    windowHeight: 1350,
+function strokeRoundRect(ctx, x, y, w, h, r, strokeStyle, lineWidth = 1) {
+  ctx.save();
+  roundRectPath(ctx, x, y, w, h, r);
+  ctx.strokeStyle = strokeStyle;
+  ctx.lineWidth = lineWidth;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawText(ctx, text, x, y, options = {}) {
+  const {
+    size = 24,
+    weight = 700,
+    color = '#fff',
+    align = 'left',
+    baseline = 'alphabetic',
+    maxWidth = undefined,
+    letterSpacing = 0,
+    fontStyle = 'normal',
+    family = 'Inter, Arial, sans-serif'
+  } = options;
+  ctx.save();
+  ctx.font = `${fontStyle} ${weight} ${size}px ${family}`;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = baseline;
+  if (!letterSpacing || typeof ctx.letterSpacing !== 'string') {
+    if (maxWidth) ctx.fillText(text, x, y, maxWidth); else ctx.fillText(text, x, y);
+  } else {
+    ctx.letterSpacing = `${letterSpacing}px`;
+    if (maxWidth) ctx.fillText(text, x, y, maxWidth); else ctx.fillText(text, x, y);
+  }
+  ctx.restore();
+}
+
+function fitText(ctx, text, maxWidth, startSize, weight = 900) {
+  let size = startSize;
+  while (size > 26) {
+    ctx.font = `normal ${weight} ${size}px Inter, Arial, sans-serif`;
+    if (ctx.measureText(text).width <= maxWidth) return size;
+    size -= 2;
+  }
+  return size;
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
   });
+}
 
-  clone.remove();
+async function renderShareCanvas() {
+  if (!state) throw new Error('Sin datos para compartir.');
+  const p = state.participant;
+  const s = state.summary;
 
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1350;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  const [logoMain, logoRayo, sponsors, swimIcon, bikeIcon, runIcon] = await Promise.all([
+    loadImage('/assets/logo-izcalli-full.webp'),
+    loadImage('/assets/logo-rayo-bike-white.png'),
+    loadImage('/assets/patrocinadores-tt.png'),
+    loadImage('/assets/icon-natacion.png'),
+    loadImage('/assets/icon-ciclismo.png'),
+    loadImage('/assets/icon-carrera.png'),
+  ]);
+  const icons = { natacion: swimIcon, ciclismo: bikeIcon, carrera: runIcon };
+
+  // base background
+  ctx.clearRect(0, 0, 1080, 1350);
+  roundRectPath(ctx, 0, 0, 1080, 1350, 34);
+  ctx.save();
+  ctx.clip();
+
+  const bg = ctx.createLinearGradient(0, 0, 1080, 1350);
+  bg.addColorStop(0, '#551527');
+  bg.addColorStop(0.28, '#240914');
+  bg.addColorStop(0.70, '#0b0713');
+  bg.addColorStop(1, '#08060c');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1080, 1350);
+
+  // glows
+  const glow1 = ctx.createRadialGradient(120, 110, 20, 120, 110, 420);
+  glow1.addColorStop(0, 'rgba(239,37,89,0.18)');
+  glow1.addColorStop(1, 'rgba(239,37,89,0)');
+  ctx.fillStyle = glow1;
+  ctx.fillRect(0, 0, 1080, 1350);
+  const glow2 = ctx.createRadialGradient(930, 1110, 20, 930, 1110, 380);
+  glow2.addColorStop(0, 'rgba(0,100,169,0.10)');
+  glow2.addColorStop(1, 'rgba(0,100,169,0)');
+  ctx.fillStyle = glow2;
+  ctx.fillRect(0, 0, 1080, 1350);
+
+  // top/bottom stripes
+  ctx.fillStyle = '#0064a9'; ctx.fillRect(0, 0, 360, 10);
+  ctx.fillStyle = '#4fa121'; ctx.fillRect(360, 0, 360, 10);
+  ctx.fillStyle = '#ef2559'; ctx.fillRect(720, 0, 360, 10);
+  ctx.fillStyle = '#0064a9'; ctx.fillRect(0, 1340, 360, 10);
+  ctx.fillStyle = '#4fa121'; ctx.fillRect(360, 1340, 360, 10);
+  ctx.fillStyle = '#ef2559'; ctx.fillRect(720, 1340, 360, 10);
+
+  // border
+  strokeRoundRect(ctx, 1.5, 1.5, 1077, 1347, 34, 'rgba(255,255,255,0.12)', 3);
+
+  // header block
+  ctx.drawImage(logoMain, 42, 58, 200, 200);
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(270, 82); ctx.lineTo(270, 240); ctx.stroke();
+  drawText(ctx, 'MI AVANCE EN', 295, 120, { size: 24, weight: 500, color: 'rgba(255,255,255,0.75)' });
+  const challenge = p.titulo_reto || p.nombre_reto || 'Reto de kilómetros';
+  const challengeSize = fitText(ctx, challenge, 720, 74, 900);
+  drawText(ctx, challenge, 295, 214, { size: challengeSize, weight: 900, color: '#fff' });
+
+  // athlete row
+  const nameSize = fitText(ctx, p.nombre_completo, 620, 78, 900);
+  drawText(ctx, p.nombre_completo, 48, 362, { size: nameSize, weight: 900, color: '#fff' });
+  fillRoundRect(ctx, 48, 380, 100, 66, 28, '#ef2559');
+  drawText(ctx, `#${p.numero_competidor}`, 98, 425, { size: 28, weight: 900, color: '#fff', align: 'center' });
+  fillRoundRect(ctx, 196, 384, 176, 58, 28, 'rgba(79,161,33,0.20)');
+  strokeRoundRect(ctx, 196, 384, 176, 58, 28, 'rgba(79,161,33,0.55)', 2);
+  drawText(ctx, p.modalidad_label, 284, 423, { size: 28, weight: 800, color: '#d7f8bf', align: 'center' });
+  fillRoundRect(ctx, 784, 326, 248, 78, 36, 'rgba(255,255,255,0.08)');
+  strokeRoundRect(ctx, 784, 326, 248, 78, 36, 'rgba(255,255,255,0.16)', 2);
+  drawText(ctx, 'MI AVANCE', 908, 377, { size: 28, weight: 900, color: '#fff', align: 'center' });
+
+  // totals
+  drawText(ctx, 'TOTAL ACUMULADO', 48, 492, { size: 24, weight: 800, color: 'rgba(255,255,255,0.75)', letterSpacing: 2 });
+  drawText(ctx, fmt(s.total), 48, 612, { size: 92, weight: 900, color: '#95ff3f' });
+  drawText(ctx, 'km', 192, 612, { size: 44, weight: 800, color: '#fff', baseline: 'alphabetic' });
+  drawText(ctx, `de ${fmt(p.meta_km)} km`, 48, 650, { size: 28, weight: 500, color: 'rgba(255,255,255,0.88)' });
+
+  drawText(ctx, `${fmt(s.pct)}%`, 1020, 608, { size: 96, weight: 900, color: '#fff', align: 'right' });
+  drawText(ctx, 'completado', 1020, 650, { size: 28, weight: 500, color: 'rgba(255,255,255,0.88)', align: 'right' });
+
+  // progress bar
+  fillRoundRect(ctx, 48, 694, 984, 34, 17, 'rgba(255,255,255,0.10)');
+  strokeRoundRect(ctx, 48, 694, 984, 34, 17, 'rgba(255,255,255,0.12)', 2);
+  const progW = Math.max(0, Math.min(984, 984 * (s.pct / 100)));
+  if (progW > 0) {
+    const grad = ctx.createLinearGradient(48, 0, 48 + progW, 0);
+    grad.addColorStop(0, '#0064a9');
+    grad.addColorStop(0.5, '#4fa121');
+    grad.addColorStop(1, '#ef2559');
+    fillRoundRect(ctx, 48, 694, progW, 34, 17, grad);
+  }
+
+  drawText(ctx, 'Cada kilómetro me acerca a mi meta', 48, 782, { size: 28, weight: 700, fontStyle: 'italic', color: '#fff' });
+
+  // discipline cards
+  const cardY = 810;
+  const cardW = 312;
+  const cardH = 204;
+  const gap = 22;
+  const order = ['natacion', 'ciclismo', 'carrera'];
+  const colors = { natacion: '#0f426d', ciclismo: '#37681d', carrera: '#7d1f3d' };
+  const borderColors = { natacion: 'rgba(0,100,169,0.75)', ciclismo: 'rgba(79,161,33,0.75)', carrera: 'rgba(239,37,89,0.75)' };
+
+  for (let i = 0; i < order.length; i++) {
+    const key = order[i];
+    const x = 48 + i * (cardW + gap);
+    const d = s.disciplines[key];
+    fillRoundRect(ctx, x, cardY, cardW, cardH, 34, colors[key]);
+    // inner dark overlay to mimic modern card
+    ctx.save();
+    roundRectPath(ctx, x, cardY, cardW, cardH, 34);
+    ctx.clip();
+    const inner = ctx.createLinearGradient(x + 30, cardY, x + cardW, cardY + cardH);
+    inner.addColorStop(0, 'rgba(7,8,14,0.0)');
+    inner.addColorStop(0.12, 'rgba(10,10,16,0.76)');
+    inner.addColorStop(1, 'rgba(10,10,16,0.82)');
+    ctx.fillStyle = inner;
+    ctx.fillRect(x + 34, cardY + 34, cardW - 68, cardH - 68);
+    ctx.restore();
+    strokeRoundRect(ctx, x, cardY, cardW, cardH, 34, borderColors[key], 3);
+    const icon = icons[key];
+    ctx.drawImage(icon, x + 18, cardY + 18, 60, 60);
+    drawText(ctx, disciplineMeta[key].label.toUpperCase(), x + 18, cardY + 130, { size: 24, weight: 800, color: 'rgba(255,255,255,0.80)', letterSpacing: 2 });
+    drawText(ctx, `${fmt(d.realizado)} / ${fmt(d.objetivo)} km`, x + 18, cardY + 180, { size: 28, weight: 800, color: '#fff' });
+  }
+
+  // footer row
+  ctx.drawImage(logoRayo, 52, 1040, 118, 50);
+  drawText(ctx, 'TRIATLÓN IZCALLI 2026', 1020, 1078, { size: 28, weight: 800, color: 'rgba(255,255,255,0.85)', align: 'right', letterSpacing: 1 });
+
+  // sponsors
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(48, 1115); ctx.lineTo(1032, 1115); ctx.stroke();
+  drawText(ctx, 'CON EL APOYO DE', 540, 1185, { size: 22, weight: 800, color: 'rgba(255,255,255,0.74)', align: 'center', letterSpacing: 2 });
+  // fit sponsors image in area
+  const sponsorMaxW = 920;
+  const sponsorMaxH = 120;
+  const ratio = Math.min(sponsorMaxW / sponsors.width, sponsorMaxH / sponsors.height);
+  const sw = sponsors.width * ratio;
+  const sh = sponsors.height * ratio;
+  const sx = (1080 - sw) / 2;
+  const sy = 1208;
+  ctx.drawImage(sponsors, sx, sy, sw, sh);
+
+  ctx.restore();
+  return canvas;
+}
+
+async function generateShareBlob() {
+  const canvas = await renderShareCanvas();
   return new Promise((resolve) => canvas.toBlob(resolve, "image/png", 1));
 }
 
@@ -305,7 +510,7 @@ async function nativeShareImage() {
   const blob = await generateShareBlob();
   const p = state.participant;
   const file = new File([blob], `avance-${p.numero_competidor}.png`, { type: "image/png" });
-  const text = `${p.nombre_completo} lleva ${fmt(state.summary.total)} km de ${fmt(p.meta_km)} km en ${p.nombre_reto || 'su reto'}.`;
+  const text = `${p.nombre_completo} lleva ${fmt(state.summary.total)} km de ${fmt(p.meta_km)} km en ${p.titulo_reto || p.nombre_reto || 'su reto'}.`;
 
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     await navigator.share({

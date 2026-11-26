@@ -107,7 +107,9 @@ const participants = rows.slice(1).map((r, i) => {
   const nombre = get("nombre_completo");
   const correo = get("correo").toLowerCase();
   const modalidad = normalizeModality(get("modalidad"));
-  const nombreReto = headers.includes("nombre_reto") ? get("nombre_reto") : "";
+  const tituloReto = headers.includes("titulo_reto")
+    ? get("titulo_reto")
+    : (headers.includes("nombre_reto") ? get("nombre_reto") : "");
   const activo = normalizeActive(get("activo"));
 
   if (!referencia || !numero || !nombre || !correo) {
@@ -146,7 +148,7 @@ const participants = rows.slice(1).map((r, i) => {
     nombre_completo: nombre,
     correo,
     modalidad,
-    nombre_reto: nombreReto,
+    titulo_reto: tituloReto,
     metas: goals,
     meta_km: meta,
     activo,

@@ -40,7 +40,7 @@ El archivo está en:
 Columnas obligatorias:
 
 ```csv
-referencia,numero_competidor,nombre_completo,correo,modalidad,nombre_reto,nado_km,ciclismo_km,carrera_km,meta_km,activo
+referencia,numero_competidor,nombre_completo,correo,modalidad,titulo_reto,nado_km,ciclismo_km,carrera_km,meta_km,activo
 ```
 
 Reglas:
@@ -52,7 +52,7 @@ Reglas:
 - DUATLON debe tener `nado_km = 0`.
 - SWIM_RUN debe tener `ciclismo_km = 0`.
 - `activo`: TRUE/FALSE (también acepta SI/NO, YES/NO, 1/0).
-- `nombre_reto` se muestra en el panel del participante y en la imagen de compartir.
+- `titulo_reto` se muestra en el panel del participante y en la imagen de compartir.
 
 Para actualizar participantes:
 1. Reemplaza `data/participants.csv`.
@@ -117,3 +117,13 @@ Correo + número de competidor es una validación ligera, adecuada al flujo soli
 
 La tarjeta para compartir usa un lienzo fijo de **1080 × 1350 px (4:5)**.
 En mobile y desktop se muestra siempre con la misma composición; sólo cambia la escala de vista previa.
+
+
+## Ajuste de compartir v8
+
+La exportación/compartido ya no depende de capturar el DOM. Ahora la imagen final se dibuja directamente en un **canvas fijo de 1080 × 1350 px**, con una composición idéntica en escritorio y móvil.
+
+
+## Compatibilidad de título del reto
+
+La columna recomendada es `titulo_reto`. Por compatibilidad, también se acepta `nombre_reto`, pero `titulo_reto` tiene prioridad.
