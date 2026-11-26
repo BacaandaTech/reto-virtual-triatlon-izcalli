@@ -421,13 +421,11 @@ async function renderFinisherCanvas() {
 
   ctx.clearRect(0, 0, 1080, 1350);
 
-  // Approved burgundy textured background, cropped to fill 4:5 canvas.
   const coverScale = Math.max(1080 / bgImage.width, 1350 / bgImage.height);
   const bgW = bgImage.width * coverScale;
   const bgH = bgImage.height * coverScale;
   ctx.drawImage(bgImage, (1080 - bgW) / 2, (1350 - bgH) / 2, bgW, bgH);
 
-  // Slight dark veil for consistent text contrast.
   const veil = ctx.createLinearGradient(0, 0, 1080, 1350);
   veil.addColorStop(0, 'rgba(28,0,9,0.08)');
   veil.addColorStop(0.55, 'rgba(20,0,8,0.18)');
@@ -436,13 +434,30 @@ async function renderFinisherCanvas() {
   ctx.fillRect(0, 0, 1080, 1350);
 
   // Top brand row.
-  ctx.drawImage(logoMain, 58, 38, 190, 190);
+  ctx.drawImage(logoMain, 58, 40, 190, 190);
+  ctx.drawImage(logoRayo, 78, 215, 108, 46);
   ctx.strokeStyle = 'rgba(255,255,255,0.58)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(274, 60); ctx.lineTo(274, 198); ctx.stroke();
-  drawText(ctx, 'RETO DE', 306, 92, { size: 28, weight: 700, color: '#fff', letterSpacing: 2 });
-  drawText(ctx, 'KILÓMETROS', 306, 130, { size: 28, weight: 700, color: '#fff', letterSpacing: 2 });
+  ctx.moveTo(274, 58); ctx.lineTo(274, 196); ctx.stroke();
+
+  const titleText = String(challengeTitle(p) || '').toUpperCase();
+  const titleWords = titleText.split(/\s+/).filter(Boolean);
+  let line1 = '';
+  let line2 = '';
+  if (titleWords.length <= 2) {
+    line1 = titleWords.join(' ');
+  } else {
+    const mid = Math.ceil(titleWords.length / 2);
+    line1 = titleWords.slice(0, mid).join(' ');
+    line2 = titleWords.slice(mid).join(' ');
+  }
+  const t1Size = fitText(ctx, line1, 250, 28, 700);
+  drawText(ctx, line1, 306, 92, { size: t1Size, weight: 700, color: '#fff', letterSpacing: 2 });
+  if (line2) {
+    const t2Size = fitText(ctx, line2, 250, 28, 700);
+    drawText(ctx, line2, 306, 130, { size: t2Size, weight: 700, color: '#fff', letterSpacing: 2 });
+  }
 
   // Finisher headline.
   drawText(ctx, 'FINISHER', 92, 287, { size: 90, weight: 900, color: '#fff', fontStyle: 'italic' });
@@ -451,8 +466,15 @@ async function renderFinisherCanvas() {
   ctx.fillStyle = '#4fa121'; ctx.fillRect(238, 346, 128, 8);
   ctx.fillStyle = '#ef2559'; ctx.fillRect(366, 346, 128, 8);
 
-  // Medal, large on right as approved.
-  ctx.drawImage(medal, 560, -70, 520, 805);
+  // Medal on the right with preserved aspect ratio.
+  const medalMaxW = 520;
+  const medalMaxH = 760;
+  const medalScale = Math.min(medalMaxW / medal.width, medalMaxH / medal.height);
+  const medalW = medal.width * medalScale;
+  const medalH = medal.height * medalScale;
+  const medalX = 1080 - medalW - 16;
+  const medalY = -34;
+  ctx.drawImage(medal, medalX, medalY, medalW, medalH);
 
   // Athlete name and badges.
   const athleteNameSize = fitText(ctx, p.nombre_completo, 540, 70, 900);
@@ -471,7 +493,7 @@ async function renderFinisherCanvas() {
   ctx.fillRect(0, -30, 16, 50);
   drawText(ctx, '¡Reto completado!', 34, 0, { size: 42, weight: 900, color: '#fff', fontStyle: 'italic' });
   ctx.restore();
-  drawText(ctx, `Has alcanzado la meta del`, 92, 626, { size: 27, weight: 500, color: '#fff' });
+  drawText(ctx, 'Has alcanzado tu meta del', 92, 626, { size: 27, weight: 500, color: '#fff' });
   drawText(ctx, `${challengeTitle(p)} 2026.`, 92, 662, { size: 27, weight: 500, color: '#fff' });
 
   // Accumulated result box.
@@ -488,7 +510,7 @@ async function renderFinisherCanvas() {
   drawText(ctx, '100%', 488, 786, { size: 54, weight: 900, color: '#7dff2b' });
   drawText(ctx, 'COMPLETADO', 490, 820, { size: 18, weight: 800, color: '#fff', letterSpacing: 2 });
 
-  // Discipline summary - same approved distribution, no cards.
+  // Discipline summary.
   const cols = [170, 520, 870];
   const order = ['natacion', 'ciclismo', 'carrera'];
   const yIcon = 905;
@@ -509,7 +531,7 @@ async function renderFinisherCanvas() {
   ctx.beginPath(); ctx.moveTo(345, 885); ctx.lineTo(345, 1045); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(695, 885); ctx.lineTo(695, 1045); ctx.stroke();
 
-  // Date strip exactly like the approved artwork.
+  // Date strip.
   drawText(ctx, '▣', 58, 1110, { size: 32, weight: 700, color: '#fff' });
   drawText(ctx, 'Reto del 1 de noviembre al 20 de diciembre de 2026', 105, 1106, { size: 25, weight: 600, color: '#fff' });
 
@@ -518,16 +540,13 @@ async function renderFinisherCanvas() {
   ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(48, 1148); ctx.lineTo(1032, 1148); ctx.stroke();
   drawText(ctx, 'CON EL APOYO DE', 540, 1198, { size: 22, weight: 800, color: '#fff', align: 'center', letterSpacing: 4 });
-
-  // Rayo logo is kept separate at far left, then sponsors centered in remaining area.
-  ctx.drawImage(logoRayo, 52, 1230, 118, 50);
-  const sponsorMaxW = 790;
+  const sponsorMaxW = 900;
   const sponsorMaxH = 88;
   const ratio = Math.min(sponsorMaxW / sponsors.width, sponsorMaxH / sponsors.height);
   const sw = sponsors.width * ratio;
   const sh = sponsors.height * ratio;
-  const sx = 210 + (820 - sw) / 2;
-  const sy = 1210 + (95 - sh) / 2;
+  const sx = (1080 - sw) / 2;
+  const sy = 1210 + (90 - sh) / 2;
   ctx.drawImage(sponsors, sx, sy, sw, sh);
 
   return canvas;
