@@ -8,3 +8,9 @@
 
 [build.environment]
   NODE_VERSION = "20"
+
+[[redirects]]
+  from = "/atleta/*"
+  to = "/atleta/index.html"
+  status = 200
+
