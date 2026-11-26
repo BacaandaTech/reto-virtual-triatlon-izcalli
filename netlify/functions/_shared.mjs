@@ -35,6 +35,10 @@ export function participantByRef(ref) {
   return participants.find(p => p.referencia === ref && p.activo) ?? null;
 }
 
+export function participantByPublicId(publicId) {
+  return participants.find(p => p.public_id === publicId && p.activo) ?? null;
+}
+
 export async function sessionParticipant(req) {
   const auth = req.headers.get("authorization") || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
@@ -106,6 +110,7 @@ export function summarize(participant, activities) {
 export function safeProfile(participant) {
   return {
     referencia: participant.referencia,
+    public_id: participant.public_id,
     numero_competidor: participant.numero_competidor,
     nombre_completo: participant.nombre_completo,
     modalidad: participant.modalidad,
@@ -138,4 +143,24 @@ export function adminParticipantProfile(participant) {
     correo: participant.correo,
     activo: participant.activo,
   };
+}
+
+
+export async function getSupportMessages(referencia, { includeHidden = false } = {}) {
+  const store = getStore("reto-support-messages");
+  const data = await store.get(referencia, { type: "json", consistency: "strong" });
+  const messages = Array.isArray(data?.messages) ? data.messages : [];
+  return messages
+    .filter(Boolean)
+    .filter(m => includeHidden || m.status !== "hidden")
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+}
+
+export async function saveSupportMessages(referencia, messages) {
+  const store = getStore("reto-support-messages");
+  await store.setJSON(referencia, {
+    referencia,
+    updatedAt: new Date().toISOString(),
+    messages,
+  });
 }

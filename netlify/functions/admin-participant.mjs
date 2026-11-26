@@ -1,4 +1,4 @@
-import { json, sessionAdmin, participantByRef, getActivities, summarize, adminParticipantProfile } from "./_shared.mjs";
+import { json, sessionAdmin, participantByRef, getActivities, summarize, adminParticipantProfile, getSupportMessages } from "./_shared.mjs";
 
 export default async (req) => {
   if (req.method !== "GET") return json({ error: "Método no permitido." }, 405);
@@ -14,11 +14,12 @@ export default async (req) => {
     const participant = participantByRef(referencia);
     if (!participant) return json({ error: "Participante no encontrado." }, 404);
 
-    const activities = await getActivities(referencia);
+    const [activities, messages] = await Promise.all([getActivities(referencia), getSupportMessages(referencia, { includeHidden: true })]);
     return json({
       participant: adminParticipantProfile(participant),
       summary: summarize(participant, activities),
       activities,
+      messages,
     });
   } catch (error) {
     console.error("admin participant error", error);
