@@ -11,7 +11,7 @@ export default async (req) => {
     const referencia = String(url.searchParams.get("referencia") ?? "").trim();
     if (!referencia) return json({ error: "Referencia requerida." }, 400);
 
-    const participant = participantByRef(referencia);
+    const participant = await participantByRef(referencia);
     if (!participant) return json({ error: "Participante no encontrado." }, 404);
 
     const [activities, messages] = await Promise.all([getActivities(referencia), getSupportMessages(referencia, { includeHidden: true })]);

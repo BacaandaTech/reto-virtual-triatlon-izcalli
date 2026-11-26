@@ -1,5 +1,5 @@
 import { getStore } from "@netlify/blobs";
-import { participants } from "./_participants.mjs";
+import { getParticipants } from "./_participant-store.mjs";
 
 export const modalityLabels = {
   TRIATLON: "Triatlón",
@@ -31,11 +31,13 @@ export function json(data, status = 200) {
   });
 }
 
-export function participantByRef(ref) {
+export async function participantByRef(ref) {
+  const participants = await getParticipants();
   return participants.find(p => p.referencia === ref && p.activo) ?? null;
 }
 
-export function participantByPublicId(publicId) {
+export async function participantByPublicId(publicId) {
+  const participants = await getParticipants();
   return participants.find(p => p.public_id === publicId && p.activo) ?? null;
 }
 
@@ -50,7 +52,7 @@ export async function sessionParticipant(req) {
   if (!session || !session.referencia || !session.expiresAt) return null;
   if (Date.now() > new Date(session.expiresAt).getTime()) return null;
 
-  return participantByRef(session.referencia);
+  return await participantByRef(session.referencia);
 }
 
 export async function getActivities(referencia) {

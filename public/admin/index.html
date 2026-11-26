@@ -33,6 +33,8 @@
           <div><p class="eyebrow">RETO VIRTUAL 2026</p><strong>Panel administrador</strong></div>
         </div>
         <div class="top-actions">
+          <button id="upload-csv" class="secondary">Subir CSV</button>
+          <input id="csv-file" type="file" accept=".csv,text/csv" hidden />
           <button id="refresh" class="secondary">Actualizar</button>
           <button id="export" class="secondary">Exportar CSV</button>
           <button id="logout" class="ghost">Salir</button>
@@ -44,6 +46,11 @@
       </section>
 
       <section id="metrics" class="metrics"></section>
+
+      <section class="panel csv-panel">
+        <div><p class="eyebrow">PARTICIPANTES</p><h2>Base de participantes</h2><p id="csv-status" class="muted">Consultando fuente de datos…</p></div>
+        <button id="upload-csv-panel" class="primary">Actualizar desde CSV</button>
+      </section>
 
       <section class="panel controls">
         <div class="search-wrap"><input id="search" placeholder="Buscar por nombre, número o correo…" /></div>

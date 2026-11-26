@@ -6,7 +6,7 @@ export default async (req) => {
     const url = new URL(req.url);
     const publicId = String(url.searchParams.get("public_id") ?? "").trim();
     if (!publicId) return json({ error: "Perfil no encontrado." }, 404);
-    const p = participantByPublicId(publicId);
+    const p = await participantByPublicId(publicId);
     if (!p) return json({ error: "Perfil no encontrado." }, 404);
 
     const [activities, messages] = await Promise.all([

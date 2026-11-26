@@ -1,4 +1,4 @@
-import { participants } from "./_participants.mjs";
+import { getParticipantDataset } from "./_participant-store.mjs";
 import {
   json,
   sessionAdmin,
@@ -22,7 +22,8 @@ export default async (req) => {
     const admin = await sessionAdmin(req);
     if (!admin) return json({ error: "Sesión de administrador no válida o expirada." }, 401);
 
-    const active = participants.filter(p => p.activo);
+    const dataset = await getParticipantDataset();
+    const active = dataset.participants.filter(p => p.activo);
     const rows = await Promise.all(active.map(async p => {
       const activities = await getActivities(p.referencia);
       const summary = summarize(p, activities);
@@ -59,7 +60,7 @@ export default async (req) => {
       ? Math.round((rows.reduce((s, r) => s + r.summary.pct, 0) / totals.total) * 10) / 10
       : 0;
 
-    return json({ totals, rows, generatedAt: new Date().toISOString() });
+    return json({ totals, rows, generatedAt: new Date().toISOString(), participants_source: dataset.source, participants_updated_at: dataset.updatedAt, participants_count: dataset.count });
   } catch (error) {
     console.error("admin data error", error);
     return json({ error: "No fue posible cargar la administración." }, 500);

@@ -173,6 +173,28 @@ function render() {
   const challenge = $("challenge-name");
   if (challenge) challenge.textContent = challengeTitle(p);
 
+  const supportHighlight = $("support-highlight");
+  if (supportHighlight) {
+    const support = state.support_message;
+    const supportLabel = $("support-highlight-label");
+    const supportMessage = $("support-highlight-message");
+    const supportAuthor = $("support-highlight-author");
+    const supportShare = $("share-support-profile");
+
+    supportHighlight.classList.remove("hidden");
+    if (support) {
+      if (supportLabel) supportLabel.textContent = "💬 ALGUIEN TE ESTÁ APOYANDO";
+      if (supportMessage) supportMessage.textContent = `“${support.mensaje}”`;
+      if (supportAuthor) supportAuthor.textContent = `— ${support.nombre}`;
+      if (supportShare) supportShare.classList.add("hidden");
+    } else {
+      if (supportLabel) supportLabel.textContent = "💬 RECIBE MENSAJES DE APOYO";
+      if (supportMessage) supportMessage.textContent = "Comparte tu perfil público para que te escriban mensajes de apoyo.";
+      if (supportAuthor) supportAuthor.textContent = "";
+      if (supportShare) supportShare.classList.toggle("hidden", !p.public_id);
+    }
+  }
+
   const deadlineBadge = $("deadline-badge");
   const goalDone = s.remaining <= 0;
   const daysCopy = $("days-remaining-copy");
@@ -885,3 +907,30 @@ if (publicProfileButton) publicProfileButton.addEventListener("click", () => {
   if (!id) return showToast("Tu perfil público aún no está disponible.");
   window.open(`/atleta/${encodeURIComponent(id)}`, "_blank", "noopener");
 });
+
+const supportShareButton = $("share-support-profile");
+if (supportShareButton) supportShareButton.addEventListener("click", async () => {
+  const id = state?.participant?.public_id;
+  if (!id) return showToast("Tu perfil público aún no está disponible.");
+
+  const url = `${window.location.origin}/atleta/${encodeURIComponent(id)}`;
+  const title = `Apoya a ${state.participant.nombre_completo}`;
+  const text = `¡Acompáñame en mi reto! Puedes ver mi avance y dejarme un mensaje de apoyo.`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text, url });
+      return;
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+    }
+  }
+
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast("Enlace de tu perfil copiado.");
+  } catch {
+    window.prompt("Copia el enlace de tu perfil:", url);
+  }
+});
+

@@ -22,7 +22,7 @@ export default async (req) => {
     if (clean(body.website, 200)) return json({ ok: true }); // honeypot
 
     const publicId = clean(body.public_id, 120);
-    const participant = participantByPublicId(publicId);
+    const participant = await participantByPublicId(publicId);
     if (!participant) return json({ error: "Perfil no encontrado." }, 404);
 
     const nombre = clean(body.nombre, 40) || "Alguien que te apoya";

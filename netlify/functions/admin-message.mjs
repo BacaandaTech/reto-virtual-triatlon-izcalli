@@ -9,7 +9,7 @@ export default async (req) => {
     const referencia = String(body.referencia ?? "").trim();
     const messageId = String(body.message_id ?? "").trim();
     const action = String(body.action ?? "").trim();
-    const p = participantByRef(referencia);
+    const p = await participantByRef(referencia);
     if (!p || !messageId || !["hide", "show", "delete"].includes(action)) return json({ error: "Solicitud inválida." }, 400);
 
     let messages = await getSupportMessages(referencia, { includeHidden: true });
