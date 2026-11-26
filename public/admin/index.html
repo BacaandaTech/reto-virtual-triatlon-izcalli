@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#6a1b32" />
+  <title>Administrador | Reto Virtual Izcalli</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="stylesheet" href="/admin/admin.css" />
+</head>
+<body>
+  <main class="admin-shell">
+    <section id="login-screen" class="login-screen">
+      <div class="login-brand">
+        <img src="/assets/logo-izcalli-white.png" alt="Triatlón Izcalli" />
+        <p>Panel administrativo</p>
+      </div>
+      <form id="admin-login-form" class="panel login-panel">
+        <p class="eyebrow">ACCESO RESTRINGIDO</p>
+        <h1>Administrador</h1>
+        <p class="muted">Consulta el avance de todos los participantes del reto virtual.</p>
+        <label>Usuario<input id="admin-user" autocomplete="username" required /></label>
+        <label>Contraseña<input id="admin-password" type="password" autocomplete="current-password" required /></label>
+        <button class="primary" type="submit">Entrar</button>
+        <p id="login-error" class="error"></p>
+      </form>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <img src="/assets/logo-izcalli-white.png" alt="Izcalli" />
+          <div><p class="eyebrow">RETO VIRTUAL 2026</p><strong>Panel administrador</strong></div>
+        </div>
+        <div class="top-actions">
+          <button id="refresh" class="secondary">Actualizar</button>
+          <button id="export" class="secondary">Exportar CSV</button>
+          <button id="logout" class="ghost">Salir</button>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div><p class="eyebrow">SEGUIMIENTO</p><h1>Avance de participantes</h1><p id="last-update" class="muted"></p></div>
+      </section>
+
+      <section id="metrics" class="metrics"></section>
+
+      <section class="panel controls">
+        <div class="search-wrap"><input id="search" placeholder="Buscar por nombre, número o correo…" /></div>
+        <select id="status-filter"><option value="">Todos los estados</option><option value="COMPLETADO">Completados</option><option value="EN_PROGRESO">En progreso</option><option value="SIN_INICIAR">Sin iniciar</option></select>
+        <select id="modality-filter"><option value="">Todas las modalidades</option></select>
+        <select id="challenge-filter"><option value="">Todos los retos</option></select>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="table-head"><div><h2>Participantes</h2><p id="visible-count" class="muted"></p></div><div class="legend"><span class="dot done"></span> Completado <span class="dot progress"></span> En progreso <span class="dot idle"></span> Sin iniciar</div></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>#</th><th>Participante</th><th>Reto</th><th>Modalidad</th><th>Avance</th><th>Km</th><th>Actividades</th><th>Última actividad</th><th>Estado</th></tr></thead>
+            <tbody id="participants-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="participant-dialog">
+    <div class="dialog-content">
+      <div class="dialog-head"><div><p class="eyebrow">DETALLE DEL PARTICIPANTE</p><h2 id="detail-name"></h2><p id="detail-meta" class="muted"></p></div><button id="close-detail" class="icon-btn">×</button></div>
+      <div id="detail-summary" class="detail-summary"></div>
+      <h3>Por disciplina</h3>
+      <div id="detail-disciplines" class="detail-disciplines"></div>
+      <div class="history-title"><h3>Historial de actividades</h3><span id="detail-count" class="pill"></span></div>
+      <div id="detail-history" class="detail-history"></div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+  <script type="module" src="/admin/admin.js"></script>
+</body>
+</html>
