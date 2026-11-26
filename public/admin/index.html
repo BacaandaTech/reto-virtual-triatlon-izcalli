@@ -66,15 +66,18 @@
 
   <dialog id="participant-dialog">
     <div class="dialog-content">
-      <div class="dialog-head"><div><p class="eyebrow">DETALLE DEL PARTICIPANTE</p><h2 id="detail-name"></h2><p id="detail-meta" class="muted"></p></div><button id="close-detail" class="icon-btn">×</button></div>
+      <div class="dialog-head"><div><p class="eyebrow">DETALLE DEL PARTICIPANTE</p><h2 id="detail-name"></h2><p id="detail-meta" class="muted"></p><a id="detail-public-link" class="public-link" target="_blank" rel="noopener noreferrer">Ver perfil público ↗</a></div><button id="close-detail" class="icon-btn">×</button></div>
       <div id="detail-summary" class="detail-summary"></div>
       <h3>Por disciplina</h3>
       <div id="detail-disciplines" class="detail-disciplines"></div>
       <div class="history-title"><h3>Historial de actividades</h3><span id="detail-count" class="pill"></span></div>
       <div id="detail-history" class="detail-history"></div>
+      <div class="history-title"><h3>Mensajes de apoyo</h3><span id="detail-message-count" class="pill"></span></div>
+      <div id="detail-messages" class="detail-messages"></div>
     </div>
   </dialog>
 
+  <footer class="admin-credit">Plataforma desarrollada por <a href="https://bacaandadigital.com/" target="_blank" rel="noopener noreferrer">Bacaanda Digital</a></footer>
   <div id="toast" class="toast"></div>
   <script type="module" src="/admin/admin.js"></script>
 </body>

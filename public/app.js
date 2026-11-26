@@ -206,6 +206,9 @@ function render() {
   const finisherActions = $("finisher-actions");
   if (finisherActions) finisherActions.classList.toggle("hidden", !goalDone);
 
+  const publicProfileButton = $("open-public-profile");
+  if (publicProfileButton) publicProfileButton.classList.toggle("hidden", !p.public_id);
+
   renderDisciplines();
   renderHistory();
   renderDisciplineOptions();
@@ -874,3 +877,11 @@ $("native-share-finisher")?.addEventListener("click", async () => {
     logout(false);
   }
 })();
+
+
+const publicProfileButton = $("open-public-profile");
+if (publicProfileButton) publicProfileButton.addEventListener("click", () => {
+  const id = state?.participant?.public_id;
+  if (!id) return showToast("Tu perfil público aún no está disponible.");
+  window.open(`/atleta/${encodeURIComponent(id)}`, "_blank", "noopener");
+});

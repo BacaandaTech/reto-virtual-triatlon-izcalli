@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#6a1b32"><meta name="description" content="Avance de participante | Reto Virtual Triatlón Izcalli 2026">
+  <title>Avance del participante | Triatlón Izcalli</title>
+  <link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/atleta/profile.css">
+</head>
+<body>
+  <main class="shell">
+    <section id="loading" class="state-card"><div class="spinner"></div><p>Cargando avance…</p></section>
+    <section id="error-view" class="state-card hidden"><img src="/assets/logo-izcalli-full.webp" alt="Triatlón Izcalli"><h1>Perfil no disponible</h1><p>Este enlace no corresponde a un participante activo.</p></section>
+    <section id="profile" class="hidden">
+      <header class="brand-row"><img src="/assets/logo-izcalli-white.png" alt="Triatlón Izcalli"><button id="share-profile" class="share-btn">Compartir perfil</button></header>
+      <section class="hero-card">
+        <div class="hero-copy"><p id="challenge" class="kicker"></p><div class="chips"><span id="number" class="number"></span><span id="modality" class="modality"></span></div><h1 id="name"></h1><p id="motivation">Cada kilómetro cuenta.</p></div>
+        <div class="percent-ring"><strong id="percent">0%</strong><span>completado</span></div>
+      </section>
+      <section class="progress-card">
+        <div class="progress-numbers"><div><span>Total acumulado</span><strong><span id="total">0</span> km</strong></div><div class="right"><span>Meta</span><strong><span id="goal">0</span> km</strong></div></div>
+        <div class="track"><span id="bar"></span></div><div class="progress-foot"><span id="remaining"></span><span id="activity-count"></span></div>
+      </section>
+      <section><div class="section-head"><div><p class="kicker">POR DISCIPLINA</p><h2>Su camino a la meta</h2></div></div><div id="disciplines" class="disciplines"></div></section>
+      <section class="support-section">
+        <div class="section-head"><div><p class="kicker">MENSAJES DE APOYO</p><h2>Déjale un mensaje</h2><p>Unas palabras pueden ser justo el empujón que necesita para completar el reto.</p></div></div>
+        <form id="support-form" class="support-form">
+          <label>Tu nombre <span>(opcional)</span><input id="support-name" maxlength="40" placeholder="Ej. Ana"></label>
+          <label>Mensaje<textarea id="support-message" maxlength="220" rows="4" placeholder="¡Vamos! Ya casi llegas a la meta 💪" required></textarea></label>
+          <input id="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="form-foot"><span id="counter">0/220</span><button type="submit">Enviar apoyo</button></div><p id="form-error" class="error"></p>
+        </form>
+        <div class="messages-head"><h3>Mensajes recibidos</h3><span id="message-count"></span></div><div id="messages" class="messages"></div>
+      </section>
+      <footer><span>Plataforma desarrollada por</span> <a href="https://bacaandadigital.com/" target="_blank" rel="noopener noreferrer">Bacaanda Digital</a></footer>
+    </section>
+  </main>
+  <div id="toast" class="toast"></div><script type="module" src="/atleta/profile.js"></script>
+</body></html>
