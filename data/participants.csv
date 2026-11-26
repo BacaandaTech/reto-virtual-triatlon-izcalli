@@ -1,4 +1,4 @@
-referencia,numero_competidor,nombre_completo,correo,modalidad,nado_km,ciclismo_km,carrera_km,meta_km,titulo_reto,activo
-RV_001,001,Rodrigo Lorenzo,rodrigo@mail.com,triatlon,3.8,180,42.2,226,IRONMAN,TRUE
-RV_002,002,Raymundo García,ray@mail.com,duatlon,0,40,10,50,CORTO,TRUE
-RV_003,003,Pavelly Saénz,pave@mail.com,swim_run,10,0,40,50,LARGO,TRUE
+referencia,public_id,numero_competidor,nombre_completo,correo,modalidad,nado_km,ciclismo_km,carrera_km,meta_km,titulo_reto,activo
+RV_001,79833eb3353795c2,001,Rodrigo Lorenzo,rodrigo@mail.com,triatlon,3.8,180,42.2,226,IRONMAN,TRUE
+RV_002,76abbd976e3a22b8,002,Raymundo García,ray@mail.com,duatlon,0,40,10,50,CORTO,TRUE
+RV_003,36d6b8377784b992,003,Pavelly Saénz,pave@mail.com,swim_run,10,0,40,50,LARGO,TRUE
