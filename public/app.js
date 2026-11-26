@@ -7,6 +7,8 @@ const loginForm = $("login-form");
 const dialog = $("activity-dialog");
 const activityForm = $("activity-form");
 const tokenKey = "retoVirtualToken";
+const CHALLENGE_DEADLINE = "2026-12-20";
+const CHALLENGE_DEADLINE_LABEL = "20 de diciembre de 2026";
 
 const disciplineMeta = {
   natacion: { label: "Natación", icon: "/assets/icon-natacion.png", color: "#0064a9" },
@@ -30,8 +32,48 @@ function today() {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
 
+function deadlineReached() {
+  return today() > CHALLENGE_DEADLINE;
+}
+
+function maxActivityDate() {
+  return today() < CHALLENGE_DEADLINE ? today() : CHALLENGE_DEADLINE;
+}
+
 function firstName(full) {
   return String(full || "").trim().split(/\s+/)[0] || "Atleta";
+}
+
+
+function challengeTitle(participant = state?.participant) {
+  return participant?.titulo_reto || participant?.nombre_reto || "Reto de kilómetros";
+}
+
+function daysUntilDeadline() {
+  const todayDate = new Date(`${today()}T00:00:00`);
+  const deadlineDate = new Date(`${CHALLENGE_DEADLINE}T00:00:00`);
+  return Math.ceil((deadlineDate - todayDate) / 86400000);
+}
+
+function daysRemainingCopy(goalDone = false) {
+  if (goalDone) return "¡Ya completaste tu reto!";
+  const days = daysUntilDeadline();
+  if (days > 1) return `Te faltan ${days} días para completar tu reto.`;
+  if (days === 1) return "Te falta 1 día para completar tu reto.";
+  if (days === 0) return "Hoy es el último día para completar tu reto.";
+  return `El reto cerró el ${CHALLENGE_DEADLINE_LABEL}.`;
+}
+
+function activitySummary() {
+  const activities = state?.activities || [];
+  const counts = { natacion: 0, ciclismo: 0, carrera: 0 };
+  for (const a of activities) {
+    if (counts[a.disciplina] !== undefined) counts[a.disciplina] += 1;
+  }
+  return {
+    total: activities.length,
+    byDiscipline: counts,
+  };
 }
 
 
@@ -129,7 +171,24 @@ function render() {
   $("athlete-modality").textContent = p.modalidad_label;
   $("athlete-name").textContent = firstName(p.nombre_completo);
   const challenge = $("challenge-name");
-  if (challenge) challenge.textContent = p.titulo_reto || p.nombre_reto || "Reto de kilómetros";
+  if (challenge) challenge.textContent = challengeTitle(p);
+
+  const deadlineBadge = $("deadline-badge");
+  const goalDone = s.remaining <= 0;
+  const daysCopy = $("days-remaining-copy");
+  if (daysCopy) daysCopy.textContent = daysRemainingCopy(goalDone);
+  if (deadlineBadge) {
+    const closed = deadlineReached();
+    deadlineBadge.textContent = closed
+      ? `Reto cerrado · Fecha límite: ${CHALLENGE_DEADLINE_LABEL}`
+      : `Fecha límite: ${CHALLENGE_DEADLINE_LABEL}`;
+    deadlineBadge.classList.toggle("closed", closed);
+  }
+  const addActivityButton = $("open-activity");
+  if (addActivityButton) {
+    addActivityButton.disabled = deadlineReached();
+    addActivityButton.textContent = deadlineReached() ? "Reto finalizado" : "+ Registrar actividad";
+  }
 
   $("total-km").textContent = fmt(s.total);
   $("goal-km").textContent = `${fmt(p.meta_km)} km`;
@@ -137,13 +196,15 @@ function render() {
   $("percent").textContent = `${fmt(s.pct)}% completado`;
   $("total-progress").style.width = `${s.pct}%`;
 
-  const goalDone = s.remaining <= 0;
   $("goal-message").textContent = goalDone ? "¡Meta completada!" : "Sigue sumando";
   $("motivation").textContent =
     goalDone ? "¡Lo lograste! Tu constancia te llevó hasta la meta." :
     s.pct >= 75 ? "Ya estás muy cerca. Sigue empujando." :
     s.pct >= 40 ? "Buen ritmo. Cada sesión cuenta." :
     "Cada kilómetro te acerca a la meta.";
+
+  const finisherActions = $("finisher-actions");
+  if (finisherActions) finisherActions.classList.toggle("hidden", !goalDone);
 
   renderDisciplines();
   renderHistory();
@@ -221,7 +282,7 @@ function renderShareCard() {
   const p = state.participant;
   const s = state.summary;
 
-  $("share-challenge-name").textContent = p.titulo_reto || p.nombre_reto || "Reto de kilómetros";
+  $("share-challenge-name").textContent = challengeTitle(p);
   $("share-athlete-name").textContent = p.nombre_completo;
   $("share-athlete-number").textContent = `#${p.numero_competidor}`;
   $("share-athlete-modality").textContent = p.modalidad_label;
@@ -246,10 +307,14 @@ function renderShareCard() {
 }
 
 function openDialog() {
+  if (deadlineReached()) {
+    showToast(`El reto cerró el ${CHALLENGE_DEADLINE_LABEL}.`);
+    return;
+  }
   $("activity-error").textContent = "";
   $("activity-km").value = "";
-  $("activity-date").value = today();
-  $("activity-date").max = today();
+  $("activity-date").value = maxActivityDate();
+  $("activity-date").max = maxActivityDate();
   dialog.showModal();
 }
 
@@ -325,6 +390,140 @@ function loadImage(src) {
     img.onerror = reject;
     img.src = src;
   });
+}
+
+
+async function renderFinisherCanvas() {
+  if (!state) throw new Error('Sin datos para compartir.');
+  const p = state.participant;
+  const s = state.summary;
+  const summary = activitySummary();
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1350;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  const [logoMain, logoRayo, sponsors, swimIcon, bikeIcon, runIcon, medal] = await Promise.all([
+    loadImage('/assets/logo-izcalli-full.webp'),
+    loadImage('/assets/logo-rayo-bike-white.png'),
+    loadImage('/assets/patrocinadores-tt.png'),
+    loadImage('/assets/icon-natacion.png'),
+    loadImage('/assets/icon-ciclismo.png'),
+    loadImage('/assets/icon-carrera.png'),
+    loadImage('/assets/medalla-finisher.png'),
+  ]);
+  const icons = { natacion: swimIcon, ciclismo: bikeIcon, carrera: runIcon };
+  const order = ['natacion', 'ciclismo', 'carrera'];
+  const colors = { natacion: '#0064a9', ciclismo: '#4fa121', carrera: '#ef2559' };
+
+  ctx.clearRect(0, 0, 1080, 1350);
+  roundRectPath(ctx, 0, 0, 1080, 1350, 34);
+  ctx.save();
+  ctx.clip();
+
+  const bg = ctx.createLinearGradient(0, 0, 1080, 1350);
+  bg.addColorStop(0, '#551527');
+  bg.addColorStop(0.35, '#220a13');
+  bg.addColorStop(0.72, '#0c0811');
+  bg.addColorStop(1, '#08060c');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1080, 1350);
+
+  const glow1 = ctx.createRadialGradient(200, 100, 10, 200, 100, 360);
+  glow1.addColorStop(0, 'rgba(79,161,33,0.18)');
+  glow1.addColorStop(1, 'rgba(79,161,33,0)');
+  ctx.fillStyle = glow1; ctx.fillRect(0,0,1080,1350);
+  const glow2 = ctx.createRadialGradient(920, 1230, 10, 920, 1230, 300);
+  glow2.addColorStop(0, 'rgba(239,37,89,0.14)');
+  glow2.addColorStop(1, 'rgba(239,37,89,0)');
+  ctx.fillStyle = glow2; ctx.fillRect(0,0,1080,1350);
+
+  ctx.fillStyle = '#0064a9'; ctx.fillRect(0, 0, 360, 10);
+  ctx.fillStyle = '#4fa121'; ctx.fillRect(360, 0, 360, 10);
+  ctx.fillStyle = '#ef2559'; ctx.fillRect(720, 0, 360, 10);
+  ctx.fillStyle = '#0064a9'; ctx.fillRect(0, 1340, 360, 10);
+  ctx.fillStyle = '#4fa121'; ctx.fillRect(360, 1340, 360, 10);
+  ctx.fillStyle = '#ef2559'; ctx.fillRect(720, 1340, 360, 10);
+  strokeRoundRect(ctx, 1.5, 1.5, 1077, 1347, 34, 'rgba(255,255,255,0.12)', 3);
+
+  // Header text and logo
+  ctx.drawImage(logoMain, 48, 48, 130, 130);
+  drawText(ctx, '¡RETO COMPLETADO!', 200, 78, { size: 26, weight: 900, color: '#95ff3f', letterSpacing: 2 });
+  const cTitle = challengeTitle(p);
+  const cTitleSize = fitText(ctx, cTitle, 520, 64, 900);
+  drawText(ctx, cTitle, 200, 150, { size: cTitleSize, weight: 900, color: '#fff' });
+  drawText(ctx, `Competidor #${p.numero_competidor} · ${p.modalidad_label}`, 200, 194, { size: 26, weight: 500, color: 'rgba(255,255,255,0.78)' });
+
+  // Medal and name
+  ctx.drawImage(medal, 650, 58, 350, 460);
+  const first = firstName(p.nombre_completo);
+  drawText(ctx, `¡Felicidades, ${first}!`, 48, 308, { size: 74, weight: 900, color: '#fff' });
+  drawText(ctx, 'Ya eres finisher de tu reto virtual.', 48, 356, { size: 32, weight: 600, color: 'rgba(255,255,255,0.86)' });
+  drawText(ctx, p.nombre_completo, 48, 408, { size: 38, weight: 700, color: 'rgba(255,255,255,0.94)' });
+
+  // Stat boxes
+  fillRoundRect(ctx, 48, 452, 290, 150, 28, 'rgba(255,255,255,0.05)');
+  strokeRoundRect(ctx, 48, 452, 290, 150, 28, 'rgba(255,255,255,0.12)', 2);
+  drawText(ctx, 'TOTAL RECORRIDO', 72, 492, { size: 20, weight: 800, color: 'rgba(255,255,255,0.72)', letterSpacing: 2 });
+  drawText(ctx, `${fmt(s.total)} km`, 72, 570, { size: 56, weight: 900, color: '#95ff3f' });
+
+  fillRoundRect(ctx, 360, 452, 290, 150, 28, 'rgba(255,255,255,0.05)');
+  strokeRoundRect(ctx, 360, 452, 290, 150, 28, 'rgba(255,255,255,0.12)', 2);
+  drawText(ctx, 'META', 384, 492, { size: 20, weight: 800, color: 'rgba(255,255,255,0.72)', letterSpacing: 2 });
+  drawText(ctx, `${fmt(p.meta_km)} km`, 384, 570, { size: 56, weight: 900, color: '#fff' });
+
+  fillRoundRect(ctx, 672, 452, 360, 150, 28, 'rgba(255,255,255,0.05)');
+  strokeRoundRect(ctx, 672, 452, 360, 150, 28, 'rgba(255,255,255,0.12)', 2);
+  drawText(ctx, 'ACTIVIDADES REGISTRADAS', 696, 492, { size: 20, weight: 800, color: 'rgba(255,255,255,0.72)', letterSpacing: 1.5 });
+  drawText(ctx, `${summary.total}`, 696, 570, { size: 62, weight: 900, color: '#fff' });
+  drawText(ctx, summary.total === 1 ? 'sesión' : 'sesiones', 800, 570, { size: 28, weight: 600, color: 'rgba(255,255,255,0.82)' });
+
+  drawText(ctx, 'Resumen de tus actividades y distancias', 48, 650, { size: 28, weight: 800, color: '#fff' });
+
+  const cardY = 682;
+  const cardW = 312;
+  const cardH = 176;
+  const gap = 22;
+  for (let i = 0; i < order.length; i++) {
+    const key = order[i];
+    const x = 48 + i * (cardW + gap);
+    const d = s.disciplines[key];
+    fillRoundRect(ctx, x, cardY, cardW, cardH, 28, colors[key]);
+    strokeRoundRect(ctx, x, cardY, cardW, cardH, 28, 'rgba(255,255,255,0.16)', 2);
+    ctx.drawImage(icons[key], x + 18, cardY + 18, 56, 56);
+    drawText(ctx, disciplineMeta[key].label.toUpperCase(), x + 18, cardY + 106, { size: 22, weight: 800, color: 'rgba(255,255,255,0.84)', letterSpacing: 2 });
+    drawText(ctx, `${fmt(d.realizado)} / ${fmt(d.objetivo)} km`, x + 18, cardY + 146, { size: 27, weight: 900, color: '#fff' });
+    drawText(ctx, `${summary.byDiscipline[key]} ${summary.byDiscipline[key] === 1 ? 'actividad' : 'actividades'}`, x + 18, cardY + 168, { size: 16, weight: 600, color: 'rgba(255,255,255,0.82)' });
+  }
+
+  // Completion status block
+  fillRoundRect(ctx, 48, 894, 984, 152, 28, 'rgba(255,255,255,0.045)');
+  strokeRoundRect(ctx, 48, 894, 984, 152, 28, 'rgba(255,255,255,0.10)', 2);
+  drawText(ctx, 'RESULTADO FINAL', 72, 938, { size: 20, weight: 800, color: 'rgba(255,255,255,0.72)', letterSpacing: 2 });
+  drawText(ctx, '100% completado · Meta alcanzada', 72, 996, { size: 38, weight: 900, color: '#95ff3f' });
+  drawText(ctx, `Fecha límite del reto: ${CHALLENGE_DEADLINE_LABEL}`, 72, 1034, { size: 24, weight: 500, color: 'rgba(255,255,255,0.82)' });
+
+  ctx.drawImage(logoRayo, 52, 1078, 118, 50);
+  drawText(ctx, 'TRIATLÓN IZCALLI 2026', 1020, 1106, { size: 28, weight: 800, color: 'rgba(255,255,255,0.85)', align: 'right', letterSpacing: 1 });
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(48, 1142); ctx.lineTo(1032, 1142); ctx.stroke();
+  drawText(ctx, 'CON EL APOYO DE', 540, 1195, { size: 22, weight: 800, color: 'rgba(255,255,255,0.74)', align: 'center', letterSpacing: 2 });
+  const sponsorMaxW = 920;
+  const sponsorMaxH = 120;
+  const ratio = Math.min(sponsorMaxW / sponsors.width, sponsorMaxH / sponsors.height);
+  const sw = sponsors.width * ratio;
+  const sh = sponsors.height * ratio;
+  const sx = (1080 - sw) / 2;
+  const sy = 1218;
+  ctx.drawImage(sponsors, sx, sy, sw, sh);
+
+  ctx.restore();
+  return canvas;
 }
 
 async function renderShareCanvas() {
@@ -455,14 +654,15 @@ async function renderShareCanvas() {
 
   // footer row
   ctx.drawImage(logoRayo, 52, 1040, 118, 50);
-  drawText(ctx, 'TRIATLÓN IZCALLI 2026', 1020, 1078, { size: 28, weight: 800, color: 'rgba(255,255,255,0.85)', align: 'right', letterSpacing: 1 });
+  drawText(ctx, 'TRIATLÓN IZCALLI 2026', 1020, 1068, { size: 28, weight: 800, color: 'rgba(255,255,255,0.85)', align: 'right', letterSpacing: 1 });
+  drawText(ctx, 'FECHA LÍMITE · 20 DIC 2026', 1020, 1102, { size: 18, weight: 700, color: 'rgba(255,255,255,0.62)', align: 'right', letterSpacing: 1 });
 
   // sponsors
   ctx.strokeStyle = 'rgba(255,255,255,0.18)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(48, 1115); ctx.lineTo(1032, 1115); ctx.stroke();
-  drawText(ctx, 'CON EL APOYO DE', 540, 1185, { size: 22, weight: 800, color: 'rgba(255,255,255,0.74)', align: 'center', letterSpacing: 2 });
+  ctx.moveTo(48, 1130); ctx.lineTo(1032, 1130); ctx.stroke();
+  drawText(ctx, 'CON EL APOYO DE', 540, 1190, { size: 22, weight: 800, color: 'rgba(255,255,255,0.74)', align: 'center', letterSpacing: 2 });
   // fit sponsors image in area
   const sponsorMaxW = 920;
   const sponsorMaxH = 120;
@@ -470,7 +670,7 @@ async function renderShareCanvas() {
   const sw = sponsors.width * ratio;
   const sh = sponsors.height * ratio;
   const sx = (1080 - sw) / 2;
-  const sy = 1208;
+  const sy = 1215;
   ctx.drawImage(sponsors, sx, sy, sw, sh);
 
   ctx.restore();
@@ -479,6 +679,11 @@ async function renderShareCanvas() {
 
 async function generateShareBlob() {
   const canvas = await renderShareCanvas();
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/png", 1));
+}
+
+async function generateFinisherBlob() {
+  const canvas = await renderFinisherCanvas();
   return new Promise((resolve) => canvas.toBlob(resolve, "image/png", 1));
 }
 
@@ -495,11 +700,50 @@ async function downloadShareImage() {
   URL.revokeObjectURL(url);
 }
 
+
+async function downloadFinisherImage() {
+  const blob = await generateFinisherBlob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const p = state.participant;
+  link.href = url;
+  link.download = `finisher-${p.numero_competidor}.png`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function nativeShareFinisherImage() {
+  const blob = await generateFinisherBlob();
+  const p = state.participant;
+  const file = new File([blob], `finisher-${p.numero_competidor}.png`, { type: "image/png" });
+  const text = `¡${p.nombre_completo} completó ${challengeTitle(p)} con ${fmt(state.summary.total)} km acumulados!`;
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    await navigator.share({
+      title: "Soy finisher",
+      text,
+      files: [file],
+    });
+    return;
+  }
+
+  if (navigator.share) {
+    await navigator.share({ title: "Soy finisher", text });
+    showToast("Tu dispositivo no permite compartir la imagen. La descargamos mejor.");
+    await downloadFinisherImage();
+    return;
+  }
+
+  await downloadFinisherImage();
+}
+
 async function nativeShareImage() {
   const blob = await generateShareBlob();
   const p = state.participant;
   const file = new File([blob], `avance-${p.numero_competidor}.png`, { type: "image/png" });
-  const text = `${p.nombre_completo} lleva ${fmt(state.summary.total)} km de ${fmt(p.meta_km)} km en ${p.titulo_reto || p.nombre_reto || 'su reto'}.`;
+  const text = `${p.nombre_completo} lleva ${fmt(state.summary.total)} km de ${fmt(p.meta_km)} km en ${challengeTitle(p)}.`;
 
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     await navigator.share({
@@ -596,8 +840,26 @@ $("native-share").addEventListener("click", async () => {
   }
 });
 
+$("download-finisher")?.addEventListener("click", async () => {
+  try {
+    await downloadFinisherImage();
+  } catch (e) {
+    console.error(e);
+    showToast("No se pudo generar la imagen finisher.");
+  }
+});
+
+$("native-share-finisher")?.addEventListener("click", async () => {
+  try {
+    await nativeShareFinisherImage();
+  } catch (e) {
+    console.error(e);
+    showToast("No se pudo compartir la imagen finisher.");
+  }
+});
+
 (async function init() {
-  $("activity-date").max = today();
+  $("activity-date").max = maxActivityDate();
   updateSharePreviewScale();
   if (!localStorage.getItem(tokenKey)) return;
   try {

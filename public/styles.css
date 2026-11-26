@@ -350,3 +350,29 @@ dialog::backdrop{background:rgba(5,2,4,.76);backdrop-filter:blur(7px)}
 .share-card .share-discipline-card .label,
 .share-card .share-discipline-card .value,
 .share-card .share-discipline-card .value small{color:#fff!important}
+
+
+.deadline-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin:10px 0 18px;
+  padding:8px 12px;
+  border-radius:999px;
+  background:rgba(239,37,89,.10);
+  border:1px solid rgba(239,37,89,.38);
+  color:#ffdbe4;
+  font-size:.84rem;
+  font-weight:800;
+}
+.deadline-badge::before{content:"•";color:var(--pink);font-size:1rem}
+.deadline-badge.closed{
+  background:rgba(255,255,255,.06);
+  border-color:rgba(255,255,255,.16);
+  color:var(--muted);
+}
+
+.countdown-copy{margin:10px 0 0;color:#fff;font-weight:800;font-size:1rem}
+.finisher-actions{display:grid;gap:12px;padding-top:10px;border-top:1px solid var(--line)}
+.finisher-note h4{margin:2px 0 8px;font-size:1.05rem}
+.finisher-note p{margin:0}

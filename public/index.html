@@ -73,6 +73,8 @@
         <div>
           <p id="challenge-name" class="kicker">Reto de kilómetros</p>
           <p class="muted compact">Competidor <span id="athlete-number"></span> · <span id="athlete-modality"></span></p>
+          <div id="deadline-badge" class="deadline-badge">Fecha límite: 20 de diciembre de 2026</div>
+          <p id="days-remaining-copy" class="countdown-copy">Te faltan 0 días para completar tu reto.</p>
           <h1>Hola, <span id="athlete-name"></span></h1>
           <p id="motivation" class="muted">Cada kilómetro te acerca a la meta.</p>
         </div>
@@ -206,6 +208,15 @@
             </div>
             <button id="download-share" class="primary">Descargar imagen</button>
             <button id="native-share" class="secondary">Compartir ahora</button>
+            <div id="finisher-actions" class="finisher-actions hidden">
+              <div class="finisher-note">
+                <p class="kicker tight">FINISHER</p>
+                <h4>Tu imagen con medalla está lista</h4>
+                <p class="muted">Como ya completaste tu meta, también puedes compartir tu imagen final con medalla y resumen del reto.</p>
+              </div>
+              <button id="download-finisher" class="primary">Descargar imagen finisher</button>
+              <button id="native-share-finisher" class="secondary">Compartir imagen finisher</button>
+            </div>
             <p class="share-note">Sugerido para WhatsApp, Instagram Stories y Facebook.</p>
           </aside>
         </div>
