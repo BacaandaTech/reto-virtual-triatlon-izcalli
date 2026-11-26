@@ -340,3 +340,13 @@ dialog::backdrop{background:rgba(5,2,4,.76);backdrop-filter:blur(7px)}
   .share-card .share-discipline-grid{grid-template-columns:repeat(3,1fr)!important}
   .share-card .share-stat-side{text-align:right!important}
 }
+
+
+/* v10: solid discipline cards in share preview */
+.share-card .share-discipline-card{border:2px solid rgba(255,255,255,.16);box-shadow:none!important}
+.share-card .share-discipline-card.natacion{background:#0064a9!important}
+.share-card .share-discipline-card.ciclismo{background:#4fa121!important}
+.share-card .share-discipline-card.carrera{background:#ef2559!important}
+.share-card .share-discipline-card .label,
+.share-card .share-discipline-card .value,
+.share-card .share-discipline-card .value small{color:#fff!important}

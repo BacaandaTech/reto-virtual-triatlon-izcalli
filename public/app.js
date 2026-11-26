@@ -438,26 +438,15 @@ async function renderShareCanvas() {
   const cardH = 204;
   const gap = 22;
   const order = ['natacion', 'ciclismo', 'carrera'];
-  const colors = { natacion: '#0f426d', ciclismo: '#37681d', carrera: '#7d1f3d' };
-  const borderColors = { natacion: 'rgba(0,100,169,0.75)', ciclismo: 'rgba(79,161,33,0.75)', carrera: 'rgba(239,37,89,0.75)' };
+  const colors = { natacion: '#0064a9', ciclismo: '#4fa121', carrera: '#ef2559' };
+  const borderColors = { natacion: '#0064a9', ciclismo: '#4fa121', carrera: '#ef2559' };
 
   for (let i = 0; i < order.length; i++) {
     const key = order[i];
     const x = 48 + i * (cardW + gap);
     const d = s.disciplines[key];
     fillRoundRect(ctx, x, cardY, cardW, cardH, 34, colors[key]);
-    // inner dark overlay to mimic modern card
-    ctx.save();
-    roundRectPath(ctx, x, cardY, cardW, cardH, 34);
-    ctx.clip();
-    const inner = ctx.createLinearGradient(x + 30, cardY, x + cardW, cardY + cardH);
-    inner.addColorStop(0, 'rgba(7,8,14,0.0)');
-    inner.addColorStop(0.12, 'rgba(10,10,16,0.76)');
-    inner.addColorStop(1, 'rgba(10,10,16,0.82)');
-    ctx.fillStyle = inner;
-    ctx.fillRect(x + 34, cardY + 34, cardW - 68, cardH - 68);
-    ctx.restore();
-    strokeRoundRect(ctx, x, cardY, cardW, cardH, 34, borderColors[key], 3);
+    strokeRoundRect(ctx, x, cardY, cardW, cardH, 34, 'rgba(255,255,255,0.16)', 2);
     const icon = icons[key];
     ctx.drawImage(icon, x + 18, cardY + 18, 60, 60);
     drawText(ctx, disciplineMeta[key].label.toUpperCase(), x + 18, cardY + 130, { size: 24, weight: 800, color: 'rgba(255,255,255,0.80)', letterSpacing: 2 });
