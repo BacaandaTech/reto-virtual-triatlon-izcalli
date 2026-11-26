@@ -1,0 +1,12 @@
+{
+  "name": "reto-virtual-triatlon-izcalli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-participants.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.11"
+  }
+}
