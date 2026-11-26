@@ -1,2 +1,2 @@
-referencia,numero_competidor,nombre_completo,correo,modalidad,nombre_reto,nado_km,ciclismo_km,carrera_km,meta_km,activo
-RV_001,001,Rodrigo Lorenzo,rodrigo@mail.com,triatlon,IRONMAN 70.3,4,180,42,226,TRUE
+referencia,numero_competidor,nombre_completo,correo,modalidad,nado_km,ciclismo_km,carrera_km,meta_km,titulo_reto,activo
+RV_001,001,Rodrigo Lorenzo,rodrigo@mail.com,triatlon,3.8,180,42.2,226,IRONMAN,TRUE

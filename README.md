@@ -111,3 +111,9 @@ Netlify Blobs persiste estos datos entre deploys del mismo sitio.
 Correo + número de competidor es una validación ligera, adecuada al flujo solicitado, pero no equivale a autenticación fuerte. No almacenes información sensible adicional en el portal sin cambiar el sistema de acceso.
 
 - La imagen de compartir incluye la franja de patrocinadores en la parte inferior.
+
+
+## Ajuste de compartir v7
+
+La tarjeta para compartir usa un lienzo fijo de **1080 × 1350 px (4:5)**.
+En mobile y desktop se muestra siempre con la misma composición; sólo cambia la escala de vista previa.

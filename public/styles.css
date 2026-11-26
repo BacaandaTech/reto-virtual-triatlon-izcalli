@@ -266,3 +266,77 @@ dialog::backdrop{background:rgba(5,2,4,.76);backdrop-filter:blur(7px)}
 .share-footer-logos{margin-top:13px}
 .share-rayo{height:34px}
 .share-footer-right{font-size:.72rem}
+
+
+/* Fixed 4:5 share artwork */
+.share-preview-wrap{width:100%;overflow:hidden}
+.share-preview-stage{
+  position:relative;
+  width:100%;
+  max-width:860px;
+  margin:0 auto;
+  overflow:hidden;
+}
+.share-card{
+  position:absolute;
+  left:0;
+  top:0;
+  width:1080px;
+  height:1350px;
+  max-width:none;
+  border-radius:44px;
+  transform-origin:top left;
+  transform:scale(var(--share-scale, 1));
+}
+.share-card .share-card-inner{height:calc(100% - 18px); display:flex; flex-direction:column}
+.share-card .share-logo-main{width:190px;height:190px}
+.share-card .share-divider{width:2px;height:150px}
+.share-card .share-challenge-label{font-size:18px;margin-bottom:10px}
+.share-card .share-challenge-name{font-size:74px}
+.share-card .share-athlete-row{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:20px;margin:44px 0 28px}
+.share-card .share-athlete-name{font-size:76px}
+.share-card .share-athlete-meta{gap:18px;margin-top:18px}
+.share-card .chip-number,.share-card .chip-modality{padding:14px 22px;font-size:34px;border-radius:999px}
+.share-card .share-badge{padding:20px 32px;font-size:30px}
+.share-card .share-stats-grid{display:grid;grid-template-columns:1.35fr .8fr;gap:20px;align-items:end;margin-bottom:18px}
+.share-card .stat-label{font-size:22px}
+.share-card .stat-value{font-size:112px;margin:12px 0 6px}
+.share-card .stat-sub{font-size:28px}
+.share-card .stat-percent{font-size:106px}
+.share-card .share-progress-track{height:36px;margin:24px 0 18px}
+.share-card .share-caption{font-size:28px;margin-bottom:28px}
+.share-card .share-discipline-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.share-card .share-discipline-card{padding:22px;border-radius:34px;min-height:205px;display:flex;flex-direction:column;justify-content:flex-end}
+.share-card .share-discipline-card .icon{position:absolute;left:22px;top:22px}
+.share-card .share-discipline-card{position:relative}
+.share-card .share-discipline-card .icon img{width:64px;height:64px;object-fit:contain}
+.share-card .share-discipline-card .label{font-size:22px;margin-top:10px}
+.share-card .share-discipline-card .value{font-size:34px;margin-top:10px}
+.share-card .share-discipline-card .value small{font-size:.8em}
+.share-card .share-footer-logos{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-top:26px}
+.share-card .share-rayo{height:60px}
+.share-card .share-footer-right{font-size:28px}
+.share-card .share-sponsors{margin-top:auto;padding-top:28px;border-top:2px solid rgba(255,255,255,.18)}
+.share-card .share-sponsors-label{font-size:22px;letter-spacing:.16em;text-align:center;margin-bottom:16px;color:rgba(255,255,255,.78);font-weight:900}
+.share-card .share-sponsors img{width:100%;height:auto;max-height:115px;object-fit:contain}
+.share-card .share-card-inner{padding:34px 48px}
+.share-card .share-card-topline,.share-card .share-card-bottomline{height:10px}
+.share-card .share-stat-side{text-align:right}
+.share-card .share-logos{display:flex;align-items:center;gap:28px;flex-direction:row}
+
+/* icons as images */
+.badge-icon{width:18px;height:18px;object-fit:contain;display:inline-block;vertical-align:-3px;margin-right:6px}
+.discipline-icon img,.history-icon img{width:22px;height:22px;object-fit:contain}
+.choice span img{width:22px;height:22px;object-fit:contain;margin-bottom:8px}
+.choice span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+
+/* keep share preview composition identical on mobile; only scale the whole card */
+@media(max-width:760px){
+  .share-card .share-logos{flex-direction:row!important;align-items:center!important}
+  .share-card .share-divider{width:2px!important;height:150px!important}
+  .share-card .share-athlete-row{flex-direction:row!important;align-items:center!important}
+  .share-card .share-stats-grid{grid-template-columns:1.35fr .8fr!important}
+  .share-card .share-footer-logos{flex-direction:row!important;align-items:end!important}
+  .share-card .share-discipline-grid{grid-template-columns:repeat(3,1fr)!important}
+  .share-card .share-stat-side{text-align:right!important}
+}

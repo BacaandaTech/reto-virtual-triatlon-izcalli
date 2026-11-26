@@ -34,6 +34,30 @@ function firstName(full) {
   return String(full || "").trim().split(/\s+/)[0] || "Atleta";
 }
 
+
+function waitForImages(root) {
+  const imgs = [...root.querySelectorAll("img")];
+  return Promise.all(imgs.map(img => {
+    if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+    return new Promise(resolve => {
+      const done = () => resolve();
+      img.addEventListener("load", done, { once: true });
+      img.addEventListener("error", done, { once: true });
+    });
+  }));
+}
+
+function updateSharePreviewScale() {
+  const stage = $("share-preview-stage");
+  const card = $("share-card");
+  if (!stage || !card) return;
+
+  const available = Math.max(280, stage.parentElement.clientWidth || stage.clientWidth || 320);
+  const scale = Math.min(available / 1080, 1);
+  stage.style.height = `${1350 * scale}px`;
+  card.style.setProperty("--share-scale", String(scale));
+}
+
 function showToast(text) {
   const t = $("toast");
   t.textContent = text;
@@ -94,6 +118,7 @@ function showShareView() {
   renderShareCard();
   dashboardView.classList.add("hidden");
   shareView.classList.remove("hidden");
+  requestAnimationFrame(updateSharePreviewScale);
 }
 
 function render() {
@@ -124,6 +149,7 @@ function render() {
   renderHistory();
   renderDisciplineOptions();
   renderShareCard();
+  requestAnimationFrame(updateSharePreviewScale);
 }
 
 function renderDisciplines() {
@@ -229,25 +255,37 @@ function openDialog() {
 
 async function generateShareBlob() {
   renderShareCard();
-  const card = $("share-card");
   await document.fonts?.ready;
 
-  const source = await window.html2canvas(card, {
+  const original = $("share-card");
+  const clone = original.cloneNode(true);
+  clone.id = "share-card-export";
+  clone.style.position = "fixed";
+  clone.style.left = "-20000px";
+  clone.style.top = "0";
+  clone.style.width = "1080px";
+  clone.style.height = "1350px";
+  clone.style.transform = "none";
+  clone.style.maxWidth = "none";
+  clone.style.zIndex = "-1";
+  document.body.appendChild(clone);
+
+  await waitForImages(clone);
+
+  const canvas = await window.html2canvas(clone, {
     backgroundColor: null,
-    scale: 2,
+    width: 1080,
+    height: 1350,
+    scale: 1,
     useCORS: true,
     logging: false,
+    windowWidth: 1080,
+    windowHeight: 1350,
   });
 
-  const output = document.createElement("canvas");
-  output.width = 1080;
-  output.height = 1350;
-  const ctx = output.getContext("2d");
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(source, 0, 0, output.width, output.height);
+  clone.remove();
 
-  return new Promise((resolve) => output.toBlob(resolve, "image/png", 1));
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/png", 1));
 }
 
 async function downloadShareImage() {
@@ -353,6 +391,8 @@ $("download-share").addEventListener("click", async () => {
     showToast("No se pudo generar la imagen.");
   }
 });
+window.addEventListener("resize", updateSharePreviewScale);
+
 $("native-share").addEventListener("click", async () => {
   try {
     await nativeShareImage();
@@ -364,6 +404,7 @@ $("native-share").addEventListener("click", async () => {
 
 (async function init() {
   $("activity-date").max = today();
+  updateSharePreviewScale();
   if (!localStorage.getItem(tokenKey)) return;
   try {
     await loadDashboard();
