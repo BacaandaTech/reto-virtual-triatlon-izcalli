@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#6a1b32" />
+  <meta name="description" content="Reto Virtual Triatlón Izcalli 2026" />
+  <title>Reto Virtual | Triatlón Izcalli</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="/assets/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="Reto Virtual" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="bg-stripe bg-stripe-a"></div>
+  <div class="bg-stripe bg-stripe-b"></div>
+  <div class="bg-glow bg-glow-a"></div>
+  <div class="bg-glow bg-glow-b"></div>
+
+  <main class="shell">
+    <section id="login-view" class="login-layout">
+      <div class="brand-block">
+        <img src="/assets/logo-izcalli-white.png" alt="Triatlón Izcalli" class="brand-wordmark" />
+        <div class="brand-kicker">RETO VIRTUAL 2026</div>
+        <h1>Tu reto.<br><span>Tu avance.</span></h1>
+        <p>Registra tus kilómetros, sigue tu progreso por disciplina y comparte tu avance con una imagen lista para WhatsApp o historias.</p>
+
+        <div class="brand-badges">
+          <span><img src="/assets/icon-natacion.png" alt="" class="badge-icon"> Natación</span>
+          <span><img src="/assets/icon-ciclismo.png" alt="" class="badge-icon"> Ciclismo</span>
+          <span><img src="/assets/icon-carrera.png" alt="" class="badge-icon"> Carrera</span>
+        </div>
+
+        <div class="brand-partners">
+          <img src="/assets/logo-rayo-bike-white.png" alt="Rayo Bike Team" class="partner-rayo" />
+        </div>
+      </div>
+
+      <form id="login-form" class="card login-card">
+        <div>
+          <p class="kicker">ACCESO DEL PARTICIPANTE</p>
+          <h2>Bienvenido al reto</h2>
+          <p class="muted">Ingresa con tu correo y número de competidor.</p>
+        </div>
+
+        <label>
+          Correo electrónico
+          <input id="email" type="email" autocomplete="email" placeholder="tu@correo.com" required />
+        </label>
+
+        <label>
+          Número de competidor
+          <input id="numero" type="text" inputmode="numeric" maxlength="4" placeholder="001" required />
+        </label>
+
+        <button class="primary" type="submit">Entrar a mi reto</button>
+        <p id="login-error" class="form-error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="app-view" class="hidden">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <img src="/assets/logo-izcalli-white.png" alt="Triatlón Izcalli" class="topbar-logo" />
+          <div>
+            <p class="kicker tight">TRIATLÓN IZCALLI 2026</p>
+            <strong class="logo-text">RETO VIRTUAL</strong>
+          </div>
+        </div>
+        <button id="logout" class="ghost small">Cerrar sesión</button>
+      </header>
+
+      <section class="welcome card glass-panel">
+        <div>
+          <aside id="support-highlight" class="support-highlight" aria-live="polite">
+            <div id="support-highlight-label" class="support-highlight-label">💬 ALGUIEN TE ESTÁ APOYANDO</div>
+            <blockquote id="support-highlight-message"></blockquote>
+            <div id="support-highlight-author" class="support-highlight-author"></div>
+            <button id="share-support-profile" class="support-share-button hidden" type="button">Compartir mi perfil</button>
+          </aside>
+          <p id="challenge-name" class="kicker">Reto de kilómetros</p>
+          <p class="muted compact">Competidor <span id="athlete-number"></span> · <span id="athlete-modality"></span></p>
+          <div id="deadline-badge" class="deadline-badge">Fecha límite: 20 de diciembre de 2026</div>
+          <p id="days-remaining-copy" class="countdown-copy">Te faltan 0 días para completar tu reto.</p>
+          <h1>Hola, <span id="athlete-name"></span></h1>
+          <p id="motivation" class="muted">Cada kilómetro te acerca a la meta.</p>
+        </div>
+        <div class="welcome-actions">
+          <button id="open-activity" class="primary">+ Registrar actividad</button>
+          <button id="open-share" class="secondary">Compartir avance</button>
+          <button id="open-public-profile" class="secondary">Mi perfil público</button>
+        </div>
+      </section>
+
+      <section id="dashboard-view">
+        <section class="progress-card card">
+          <div class="progress-head">
+            <div>
+              <p class="kicker">AVANCE GENERAL</p>
+              <div class="big-number"><span id="total-km">0</span><small> km</small></div>
+              <p>de <strong id="goal-km">0 km</strong></p>
+            </div>
+            <div class="remaining">
+              <span>Te faltan</span>
+              <strong><span id="remaining-km">0</span> km</strong>
+            </div>
+          </div>
+          <div class="progress-track"><div id="total-progress" class="progress-fill"></div></div>
+          <div class="progress-footer">
+            <span id="percent">0% completado</span>
+            <span id="goal-message">Sigue sumando</span>
+          </div>
+        </section>
+
+        <section>
+          <div class="section-title">
+            <div>
+              <p class="kicker">POR DISCIPLINA</p>
+              <h2>Tu camino a la meta</h2>
+            </div>
+          </div>
+          <div id="discipline-grid" class="discipline-grid"></div>
+        </section>
+
+        <section class="history-section">
+          <div class="section-title">
+            <div>
+              <p class="kicker">ACTIVIDAD RECIENTE</p>
+              <h2>Tu historial</h2>
+            </div>
+            <span id="activity-count" class="pill">0 actividades</span>
+          </div>
+          <div id="history" class="history-list"></div>
+          <div id="empty-history" class="empty-state">
+            <div class="empty-icon">↗</div>
+            <h3>Aún no has registrado actividades</h3>
+            <p>Tu primer entrenamiento aparecerá aquí.</p>
+            <button class="secondary open-activity-alt">Registrar mi primera actividad</button>
+          </div>
+        </section>
+      </section>
+
+      <section id="share-view" class="hidden share-view">
+        <div class="section-title share-head">
+          <div>
+            <p class="kicker">COMPARTIR</p>
+            <h2>Comparte tu avance</h2>
+            <p class="muted">Descarga una imagen o compártela directo desde tu celular.</p>
+          </div>
+          <button id="back-dashboard" class="ghost small">Volver</button>
+        </div>
+
+        <div class="share-layout">
+          <div class="share-preview-wrap">
+            <div id="share-preview-stage" class="share-preview-stage">
+              <div id="share-card" class="share-card">
+              <div class="share-card-topline"></div>
+              <div class="share-card-inner">
+                <div class="share-logos">
+                  <img src="/assets/logo-izcalli-full.webp" alt="Logo Izcalli" class="share-logo-main" crossorigin="anonymous" />
+                  <div class="share-divider"></div>
+                  <div class="share-challenge-block">
+                    <div class="share-challenge-label">Mi avance en</div>
+                    <div id="share-challenge-name" class="share-challenge-name">IRONMAN 70.3</div>
+                  </div>
+                </div>
+
+                <div class="share-athlete-row">
+                  <div>
+                    <div id="share-athlete-name" class="share-athlete-name">Rodrigo Lorenzo</div>
+                    <div class="share-athlete-meta">
+                      <span id="share-athlete-number" class="chip-number">#001</span>
+                      <span id="share-athlete-modality" class="chip-modality">Triatlón</span>
+                    </div>
+                  </div>
+                  <div class="share-badge">MI AVANCE</div>
+                </div>
+
+                <div class="share-stats-grid">
+                  <div class="share-stat-main">
+                    <div class="stat-label">TOTAL ACUMULADO</div>
+                    <div class="stat-value"><span id="share-total-km">0</span> <small>km</small></div>
+                    <div class="stat-sub">de <span id="share-goal-km">0 km</span></div>
+                  </div>
+                  <div class="share-stat-side">
+                    <div class="stat-percent"><span id="share-percent">0</span>%</div>
+                    <div class="stat-sub">completado</div>
+                  </div>
+                </div>
+
+                <div class="share-progress-track"><div id="share-progress-fill" class="share-progress-fill"></div></div>
+                <div class="share-caption">Cada kilómetro me acerca a mi meta</div>
+
+                <div id="share-discipline-grid" class="share-discipline-grid"></div>
+
+                <div class="share-footer-logos">
+                  <img src="/assets/logo-rayo-bike-white.png" alt="Rayo Bike Team" class="share-rayo" crossorigin="anonymous" />
+                  <div class="share-footer-right">Triatlón Izcalli 2026</div>
+                </div>
+
+                <div class="share-sponsors">
+                  <div class="share-sponsors-label">CON EL APOYO DE</div>
+                  <img src="/assets/patrocinadores-tt.png" alt="Patrocinadores Triatlón Izcalli" crossorigin="anonymous" />
+                </div>
+              </div>
+              <div class="share-card-bottomline"></div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="share-actions card">
+            <div>
+              <p class="kicker">ACCIONES</p>
+              <h3>¿Cómo quieres compartir?</h3>
+              <p class="muted">Generamos una imagen con tu avance actual lista para redes o mensajería.</p>
+            </div>
+            <button id="download-share" class="primary">Descargar imagen</button>
+            <button id="native-share" class="secondary">Compartir ahora</button>
+            <div id="finisher-actions" class="finisher-actions hidden">
+              <div class="finisher-note">
+                <p class="kicker tight">FINISHER</p>
+                <h4>Tu imagen con medalla está lista</h4>
+                <p class="muted">Como ya completaste tu meta, también puedes compartir tu imagen final con medalla y resumen del reto.</p>
+              </div>
+              <button id="download-finisher" class="primary">Descargar imagen finisher</button>
+              <button id="native-share-finisher" class="secondary">Compartir imagen finisher</button>
+            </div>
+            <p class="share-note">Sugerido para WhatsApp, Instagram Stories y Facebook.</p>
+          </aside>
+        </div>
+      </section>
+    </section>
+  </main>
+  <footer class="site-credit">Plataforma desarrollada por <a href="https://bacaandadigital.com/" target="_blank" rel="noopener noreferrer">Bacaanda Digital</a></footer>
+
+  <dialog id="activity-dialog">
+    <form id="activity-form" method="dialog" class="dialog-card">
+      <div class="dialog-head">
+        <div>
+          <p class="kicker">SUMA KILÓMETROS</p>
+          <h2>Registrar actividad</h2>
+        </div>
+        <button id="close-dialog" class="icon-button" type="button" aria-label="Cerrar">×</button>
+      </div>
+
+      <label>
+        Tipo de actividad
+        <div id="discipline-options" class="choice-grid"></div>
+      </label>
+
+      <label>
+        Kilómetros recorridos
+        <div class="input-unit">
+          <input id="activity-km" type="number" min="0.01" max="1000" step="0.01" placeholder="0.00" required />
+          <span>km</span>
+        </div>
+      </label>
+
+      <label>
+        Fecha de la actividad
+        <input id="activity-date" type="date" required />
+      </label>
+
+      <p id="activity-error" class="form-error" role="alert"></p>
+      <button class="primary" type="submit">Guardar actividad</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
