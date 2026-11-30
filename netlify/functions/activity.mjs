@@ -1,3 +1,5 @@
+const CHALLENGE_DEADLINE = "2026-12-20";
+
 import {
   json,
   sessionParticipant,
@@ -9,6 +11,18 @@ import {
   disciplineLabels,
 } from "./_shared.mjs";
 
+
+function mexicoToday() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Mexico_City",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+  return `${map.year}-${map.month}-${map.day}`;
+}
+
 function validDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
 
@@ -19,7 +33,7 @@ function validDate(value) {
   const localToday =
     `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
 
-  return value <= localToday;
+  return value <= localToday && value <= CHALLENGE_DEADLINE;
 }
 
 export default async (req) => {
@@ -29,10 +43,15 @@ export default async (req) => {
     const participant = await sessionParticipant(req);
     if (!participant) return json({ error: "Sesión no válida o expirada." }, 401);
 
+    if (mexicoToday() > CHALLENGE_DEADLINE) {
+      return json({ error: "El reto cerró el 20 de diciembre de 2026. Ya no se aceptan nuevas actividades." }, 403);
+    }
+
     const body = await req.json();
     const disciplina = String(body.disciplina ?? "").trim().toLowerCase();
     const km = Number(body.km);
     const fecha = String(body.fecha ?? "").trim();
+    const confirmSwimmingKm = body.confirmSwimmingKm === true;
 
     const allowed = allowedByModality[participant.modalidad] || [];
     if (!allowed.includes(disciplina)) {
@@ -41,8 +60,14 @@ export default async (req) => {
     if (!Number.isFinite(km) || km <= 0 || km > 1000) {
       return json({ error: "Ingresa una distancia válida mayor a 0 km." }, 400);
     }
+    if (disciplina === "natacion" && km >= 100 && !confirmSwimmingKm) {
+      return json({
+        error: "Los datos de entrada son en km, ¿estás seguro de enviar los datos correctos?",
+        code: "CONFIRM_SWIMMING_KM"
+      }, 409);
+    }
     if (!validDate(fecha)) {
-      return json({ error: "Ingresa una fecha válida que no sea futura." }, 400);
+      return json({ error: "Ingresa una fecha válida hasta el 20 de diciembre de 2026." }, 400);
     }
 
     const activity = {

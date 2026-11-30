@@ -816,6 +816,18 @@ activityForm.addEventListener("submit", async (e) => {
   $("activity-error").textContent = "";
   const fd = new FormData(activityForm);
   const btn = activityForm.querySelector("button[type=submit]");
+  const disciplina = String(fd.get("disciplina") || "");
+  const km = Number($("activity-km").value);
+  let confirmSwimmingKm = false;
+
+  if (disciplina === "natacion" && km >= 100) {
+    confirmSwimmingKm = window.confirm(
+      "Los datos de entrada son en km, ¿estás seguro de enviar los datos correctos?\n\n" +
+      `Estás registrando ${fmt(km)} km de natación.`
+    );
+    if (!confirmSwimmingKm) return;
+  }
+
   btn.disabled = true;
   btn.textContent = "Guardando…";
 
@@ -823,9 +835,10 @@ activityForm.addEventListener("submit", async (e) => {
     const data = await api("/api/activity", {
       method: "POST",
       body: JSON.stringify({
-        disciplina: fd.get("disciplina"),
-        km: Number($("activity-km").value),
+        disciplina,
+        km,
         fecha: $("activity-date").value,
+        confirmSwimmingKm,
       }),
     });
     state = {
