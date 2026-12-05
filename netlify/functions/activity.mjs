@@ -1,4 +1,4 @@
-const CHALLENGE_DEADLINE = "2026-12-20";
+const CHALLENGE_DEADLINE = "2026-12-31";
 
 import {
   json,
@@ -37,14 +37,14 @@ function validDate(value) {
 }
 
 export default async (req) => {
-  if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
+  if (!["POST","PATCH"].includes(req.method)) return json({ error: "Método no permitido." }, 405);
 
   try {
     const participant = await sessionParticipant(req);
     if (!participant) return json({ error: "Sesión no válida o expirada." }, 401);
 
     if (mexicoToday() > CHALLENGE_DEADLINE) {
-      return json({ error: "El reto cerró el 20 de diciembre de 2026. Ya no se aceptan nuevas actividades." }, 403);
+      return json({ error: "El reto cerró el 31 de diciembre de 2026. Ya no se aceptan cambios de actividades." }, 403);
     }
 
     const body = await req.json();
@@ -67,7 +67,24 @@ export default async (req) => {
       }, 409);
     }
     if (!validDate(fecha)) {
-      return json({ error: "Ingresa una fecha válida hasta el 20 de diciembre de 2026." }, 400);
+      return json({ error: "Ingresa una fecha válida hasta el 31 de diciembre de 2026." }, 400);
+    }
+
+    const current = await getActivities(participant.referencia);
+
+    if (req.method === "PATCH") {
+      const activityId = String(body.activity_id ?? "").trim();
+      const index = current.findIndex(a => a.id === activityId);
+      if (index < 0) return json({ error: "Actividad no encontrada." }, 404);
+      const previous = current[index];
+      const updatedActivity = {
+        ...previous, fecha, disciplina, disciplina_label: disciplineLabels[disciplina],
+        km: Math.round(km * 100) / 100, editedAt: new Date().toISOString(), editedBy: "participant"
+      };
+      const updated = [...current];
+      updated[index] = updatedActivity;
+      await saveActivities(participant.referencia, updated);
+      return json({ ok:true, participant:safeProfile(participant), activity:updatedActivity, activities:updated, summary:summarize(participant,updated) });
     }
 
     const activity = {
@@ -80,7 +97,6 @@ export default async (req) => {
       createdAt: new Date().toISOString(),
     };
 
-    const current = await getActivities(participant.referencia);
     const updated = [activity, ...current];
 
     await saveActivities(participant.referencia, updated);

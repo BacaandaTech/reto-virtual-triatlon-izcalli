@@ -38,6 +38,8 @@ function normalizeModality(value) {
   if (["triatlon", "triathlon"].includes(v)) return "TRIATLON";
   if (["duatlon", "duathlon"].includes(v)) return "DUATLON";
   if (["swim_run", "swimandrun", "swim_run_"].includes(v)) return "SWIM_RUN";
+  if (["bike", "ciclismo", "cycling"].includes(v)) return "BIKE";
+  if (["run", "carrera", "running"].includes(v)) return "RUN";
   throw new Error(`Modalidad no reconocida: "${value}"`);
 }
 function normalizeActive(value) {
@@ -123,6 +125,8 @@ export async function parseAndValidateParticipantsCsv(rawText) {
     if (Math.abs(sum-meta) > 0.001) throw new Error(`Fila ${rowNumber}: meta_km (${meta}) no coincide con nado+ciclismo+carrera (${sum}).`);
     if (modalidad === "DUATLON" && metas.natacion !== 0) throw new Error(`Fila ${rowNumber}: un DUATLON debe tener nado_km = 0.`);
     if (modalidad === "SWIM_RUN" && metas.ciclismo !== 0) throw new Error(`Fila ${rowNumber}: un SWIM_RUN debe tener ciclismo_km = 0.`);
+    if (modalidad === "BIKE" && (metas.natacion !== 0 || metas.carrera !== 0 || ![80,160,220].includes(metas.ciclismo))) throw new Error(`Fila ${rowNumber}: BIKE debe usar ciclismo_km de 80, 160 o 220 y las demás disciplinas en 0.`);
+    if (modalidad === "RUN" && (metas.natacion !== 0 || metas.ciclismo !== 0 || ![21,42,84].includes(metas.carrera))) throw new Error(`Fila ${rowNumber}: RUN debe usar carrera_km de 21, 42 o 84 y las demás disciplinas en 0.`);
     return { referencia, public_id: publicId, numero_competidor: numero, nombre_completo: nombre, correo, modalidad, titulo_reto: tituloReto, metas, meta_km: meta, activo };
   });
   return { participants, warnings, rawCsv: raw };

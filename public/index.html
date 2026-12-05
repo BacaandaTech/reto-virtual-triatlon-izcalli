@@ -73,15 +73,15 @@
 
       <section class="welcome card glass-panel">
         <div>
-          <aside id="support-highlight" class="support-highlight" aria-live="polite">
-            <div id="support-highlight-label" class="support-highlight-label">💬 ALGUIEN TE ESTÁ APOYANDO</div>
+          <aside id="support-highlight" class="support-highlight hidden" aria-live="polite">
+            <div class="support-highlight-label">💬 ALGUIEN TE ESTÁ APOYANDO</div>
             <blockquote id="support-highlight-message"></blockquote>
             <div id="support-highlight-author" class="support-highlight-author"></div>
-            <button id="share-support-profile" class="support-share-button hidden" type="button">Compartir mi perfil</button>
+            <button id="share-support-profile" class="secondary small hidden" type="button">Compartir mi perfil</button>
           </aside>
           <p id="challenge-name" class="kicker">Reto de kilómetros</p>
           <p class="muted compact">Competidor <span id="athlete-number"></span> · <span id="athlete-modality"></span></p>
-          <div id="deadline-badge" class="deadline-badge">Fecha límite: 20 de diciembre de 2026</div>
+          <div id="deadline-badge" class="deadline-badge">Fecha límite: 31 de diciembre de 2026</div>
           <p id="days-remaining-copy" class="countdown-copy">Te faltan 0 días para completar tu reto.</p>
           <h1>Hola, <span id="athlete-name"></span></h1>
           <p id="motivation" class="muted">Cada kilómetro te acerca a la meta.</p>
@@ -90,8 +90,12 @@
           <button id="open-activity" class="primary">+ Registrar actividad</button>
           <button id="open-share" class="secondary">Compartir avance</button>
           <button id="open-public-profile" class="secondary">Mi perfil público</button>
+          <button id="invite-friend" class="secondary">Invitar a alguien</button>
         </div>
       </section>
+
+      <div id="participant-notices" class="participant-notices hidden"></div>
+      <div id="achievement-badges" class="achievement-badges hidden"></div>
 
       <section id="dashboard-view">
         <section class="progress-card card">
@@ -232,7 +236,7 @@
       </section>
     </section>
   </main>
-  <footer class="site-credit">Plataforma desarrollada por <a href="https://bacaandadigital.com/" target="_blank" rel="noopener noreferrer">Bacaanda Digital</a></footer>
+  <footer class="site-credit"><a href="/bases/">Bases del reto</a> · <a href="/terminos/">Términos y condiciones</a> · Plataforma desarrollada por <a href="https://bacaandadigital.com/" target="_blank" rel="noopener noreferrer">Bacaanda Digital</a></footer>
 
   <dialog id="activity-dialog">
     <form id="activity-form" method="dialog" class="dialog-card">
@@ -264,6 +268,18 @@
 
       <p id="activity-error" class="form-error" role="alert"></p>
       <button class="primary" type="submit">Guardar actividad</button>
+    </form>
+  </dialog>
+
+  <dialog id="self-edit-dialog">
+    <form id="self-edit-form" class="dialog-card">
+      <div class="dialog-head"><div><p class="kicker">EDITAR ACTIVIDAD</p><h2>Corregir actividad</h2></div><button id="close-self-edit" class="icon-button" type="button">×</button></div>
+      <input id="self-edit-activity-id" type="hidden">
+      <label>Disciplina<select id="self-edit-discipline" required></select></label>
+      <label>Kilómetros recorridos<div class="input-unit"><input id="self-edit-km" type="number" min="0.01" max="1000" step="0.01" required><span>km</span></div></label>
+      <label>Fecha de la actividad<input id="self-edit-date" type="date" max="2026-12-31" required></label>
+      <p id="self-edit-error" class="form-error"></p>
+      <div class="dialog-actions"><button id="cancel-self-edit" class="ghost" type="button">Cancelar</button><button class="primary" type="submit">Guardar cambios</button></div>
     </form>
   </dialog>
 

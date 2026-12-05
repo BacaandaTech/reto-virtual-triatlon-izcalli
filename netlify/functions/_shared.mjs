@@ -5,6 +5,8 @@ export const modalityLabels = {
   TRIATLON: "Triatlón",
   DUATLON: "Duatlón",
   SWIM_RUN: "Swim & Run",
+  BIKE: "Ciclismo",
+  RUN: "Carrera",
 };
 
 export const disciplineLabels = {
@@ -17,6 +19,8 @@ export const allowedByModality = {
   TRIATLON: ["natacion", "ciclismo", "carrera"],
   DUATLON: ["ciclismo", "carrera"],
   SWIM_RUN: ["natacion", "carrera"],
+  BIKE: ["ciclismo"],
+  RUN: ["carrera"],
 };
 
 export function json(data, status = 200) {
@@ -106,7 +110,17 @@ export function summarize(participant, activities) {
     };
   }
 
-  return { total, remaining, pct, disciplines };
+  const allowed = allowedByModality[participant.modalidad] || [];
+  const completed = allowed.length > 0 && allowed.every(d => {
+    const target = Number(participant.metas[d] || 0);
+    return target > 0 && done[d] + 1e-9 >= target;
+  });
+  const completedDisciplines = allowed.filter(d => {
+    const target = Number(participant.metas[d] || 0);
+    return target > 0 && done[d] + 1e-9 >= target;
+  });
+
+  return { total, remaining, pct, disciplines, completed, completed_disciplines: completedDisciplines };
 }
 
 export function safeProfile(participant) {
@@ -125,6 +139,30 @@ export function safeProfile(participant) {
   };
 }
 
+
+export async function getActiveNotices() {
+  const store = getStore("reto-admin-notices");
+  const data = await store.get("notices", { type: "json", consistency: "strong" });
+  const notices = Array.isArray(data?.notices) ? data.notices : [];
+  const now = Date.now();
+  return notices.filter(n => {
+    if (!n || n.active === false) return false;
+    const start = n.startsAt ? new Date(n.startsAt).getTime() : -Infinity;
+    const end = n.endsAt ? new Date(n.endsAt).getTime() : Infinity;
+    return now >= start && now <= end;
+  }).sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));
+}
+
+export async function getAllNotices() {
+  const store = getStore("reto-admin-notices");
+  const data = await store.get("notices", { type: "json", consistency: "strong" });
+  return Array.isArray(data?.notices) ? data.notices : [];
+}
+
+export async function saveNotices(notices) {
+  const store = getStore("reto-admin-notices");
+  await store.setJSON("notices", { notices, updatedAt: new Date().toISOString() });
+}
 
 export async function sessionAdmin(req) {
   const auth = req.headers.get("authorization") || "";

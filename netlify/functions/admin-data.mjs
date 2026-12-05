@@ -29,7 +29,7 @@ export default async (req) => {
       const summary = summarize(p, activities);
       const last = lastActivity(activities);
       let status = "SIN_INICIAR";
-      if (summary.pct >= 100) status = "COMPLETADO";
+      if (summary.completed) status = "COMPLETADO";
       else if (activities.length > 0) status = "EN_PROGRESO";
 
       return {

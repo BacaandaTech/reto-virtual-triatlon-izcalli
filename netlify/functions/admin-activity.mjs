@@ -10,7 +10,7 @@ import {
   disciplineLabels,
 } from "./_shared.mjs";
 
-const CHALLENGE_DEADLINE = "2026-12-20";
+const CHALLENGE_DEADLINE = "2026-12-31";
 
 function validDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -19,7 +19,7 @@ function validDate(value) {
 }
 
 export default async (req) => {
-  if (req.method !== "PATCH") return json({ error: "Método no permitido." }, 405);
+  if (!["PATCH","DELETE"].includes(req.method)) return json({ error: "Método no permitido." }, 405);
 
   try {
     const admin = await sessionAdmin(req);
@@ -37,6 +37,17 @@ export default async (req) => {
     const participant = await participantByRef(referencia);
     if (!participant) return json({ error: "Participante no encontrado." }, 404);
 
+    const activities = await getActivities(referencia);
+    const index = activities.findIndex(a => a.id === activityId);
+    if (index < 0) return json({ error: "Actividad no encontrada." }, 404);
+
+    if (req.method === "DELETE") {
+      const deleted = activities[index];
+      const updated = activities.filter(a => a.id !== activityId);
+      await saveActivities(referencia, updated);
+      return json({ ok:true, deleted, activities:updated, summary:summarize(participant,updated) });
+    }
+
     const allowed = allowedByModality[participant.modalidad] || [];
     if (!allowed.includes(disciplina)) {
       return json({ error: "Esta disciplina no corresponde a la modalidad del participante." }, 400);
@@ -45,12 +56,8 @@ export default async (req) => {
       return json({ error: "Ingresa una distancia válida mayor a 0 km." }, 400);
     }
     if (!validDate(fecha)) {
-      return json({ error: "Ingresa una fecha válida hasta el 20 de diciembre de 2026." }, 400);
+      return json({ error: "Ingresa una fecha válida hasta el 31 de diciembre de 2026." }, 400);
     }
-
-    const activities = await getActivities(referencia);
-    const index = activities.findIndex(a => a.id === activityId);
-    if (index < 0) return json({ error: "Actividad no encontrada." }, 404);
 
     const previous = activities[index];
     const updatedActivity = {

@@ -7,8 +7,8 @@ const loginForm = $("login-form");
 const dialog = $("activity-dialog");
 const activityForm = $("activity-form");
 const tokenKey = "retoVirtualToken";
-const CHALLENGE_DEADLINE = "2026-12-20";
-const CHALLENGE_DEADLINE_LABEL = "20 de diciembre de 2026";
+const CHALLENGE_DEADLINE = "2026-12-31";
+const CHALLENGE_DEADLINE_LABEL = "31 de diciembre de 2026";
 
 const disciplineMeta = {
   natacion: { label: "Natación", icon: "/assets/icon-natacion.png", color: "#0064a9" },
@@ -195,8 +195,32 @@ function render() {
     }
   }
 
+  const noticesWrap = $("participant-notices");
+  if (noticesWrap) {
+    const notices = Array.isArray(state.notices) ? state.notices : [];
+    noticesWrap.innerHTML = notices.map(n => `
+      <article class="participant-notice ${n.level === "important" ? "important" : ""}">
+        <strong>${n.title}</strong><span>${n.message}</span>
+      </article>`).join("");
+    noticesWrap.classList.toggle("hidden", !notices.length);
+  }
+
+  const badgesWrap = $("achievement-badges");
+  if (badgesWrap) {
+    const badges = [];
+    if (s.pct >= 25) badges.push("25% · Ya arrancaste");
+    if (s.pct >= 50) badges.push("50% · Mitad del camino");
+    if (s.pct >= 75) badges.push("75% · Recta final");
+    for (const key of p.disciplinas_permitidas || []) {
+      if ((s.disciplines[key]?.porcentaje || 0) >= 100) badges.push(`${disciplineMeta[key].label} · Meta cumplida`);
+    }
+    if (s.completed) badges.push("FINISHER · Reto completo");
+    badgesWrap.innerHTML = badges.map(b => `<span class="achievement-badge">${b}</span>`).join("");
+    badgesWrap.classList.toggle("hidden", !badges.length);
+  }
+
   const deadlineBadge = $("deadline-badge");
-  const goalDone = s.remaining <= 0;
+  const goalDone = s.completed === true;
   const daysCopy = $("days-remaining-copy");
   if (daysCopy) daysCopy.textContent = daysRemainingCopy(goalDone);
   if (deadlineBadge) {
@@ -282,6 +306,7 @@ function renderHistory() {
         <div class="history-icon">${meta.icon ? `<img src="${meta.icon}" alt="${meta.label}">` : ""}</div>
         <div><h3>${meta.label}</h3><p>${dateText}</p></div>
         <div class="history-km">+${fmt(a.km)} km</div>
+        <button class="history-edit activity-self-edit" data-activity-id="${a.id}" type="button">Editar</button>
       </article>`;
   }).join("");
 }
@@ -343,6 +368,44 @@ function openDialog() {
   dialog.showModal();
 }
 
+
+function openSelfActivityEdit(id) {
+  const a = (state.activities || []).find(x => x.id === id);
+  if (!a) return showToast("Actividad no encontrada.");
+  $("self-edit-activity-id").value = a.id;
+  $("self-edit-km").value = a.km;
+  $("self-edit-date").value = a.fecha;
+  $("self-edit-date").max = maxActivityDate();
+  const select = $("self-edit-discipline");
+  select.innerHTML = (state.participant.disciplinas_permitidas || []).map(k => `<option value="${k}">${disciplineMeta[k].label}</option>`).join("");
+  select.value = a.disciplina;
+  $("self-edit-error").textContent = "";
+  $("self-edit-dialog").showModal();
+}
+
+async function saveSelfActivityEdit(e) {
+  e.preventDefault();
+  const btn = e.currentTarget.querySelector('button[type="submit"]');
+  const disciplina = $("self-edit-discipline").value;
+  const km = Number($("self-edit-km").value);
+  let confirmSwimmingKm = false;
+  if (disciplina === "natacion" && km >= 100) {
+    confirmSwimmingKm = window.confirm("Los datos de entrada son en km, ¿estás seguro de enviar los datos correctos?");
+    if (!confirmSwimmingKm) return;
+  }
+  btn.disabled = true;
+  $("self-edit-error").textContent = "";
+  try {
+    const data = await api("/api/activity", { method:"PATCH", body:JSON.stringify({
+      activity_id:$("self-edit-activity-id").value, disciplina, km, fecha:$("self-edit-date").value, confirmSwimmingKm
+    })});
+    state = { ...state, participant:data.participant || state.participant, summary:data.summary, activities:data.activities || state.activities };
+    $("self-edit-dialog").close();
+    render();
+    showToast("Actividad actualizada.");
+  } catch (err) { $("self-edit-error").textContent = err.message; }
+  finally { btn.disabled = false; }
+}
 
 function roundRectPath(ctx, x, y, w, h, r) {
   const rr = Math.min(r, w / 2, h / 2);
@@ -842,6 +905,7 @@ activityForm.addEventListener("submit", async (e) => {
       }),
     });
     state = {
+      ...state,
       participant: data.participant || state.participant,
       summary: data.summary,
       activities: data.activities || [data.activity, ...(state.activities || [])],
@@ -860,6 +924,8 @@ activityForm.addEventListener("submit", async (e) => {
 $("open-activity").addEventListener("click", openDialog);
 document.addEventListener("click", (e) => {
   if (e.target.classList.contains("open-activity-alt")) openDialog();
+  const edit = e.target.closest?.(".activity-self-edit");
+  if (edit) openSelfActivityEdit(edit.dataset.activityId);
 });
 $("close-dialog").addEventListener("click", () => dialog.close());
 $("logout").addEventListener("click", () => logout());
@@ -947,3 +1013,17 @@ if (supportShareButton) supportShareButton.addEventListener("click", async () =>
   }
 });
 
+
+
+$("self-edit-form")?.addEventListener("submit", saveSelfActivityEdit);
+$("close-self-edit")?.addEventListener("click", () => $("self-edit-dialog").close());
+$("cancel-self-edit")?.addEventListener("click", () => $("self-edit-dialog").close());
+
+$("invite-friend")?.addEventListener("click", async () => {
+  const formUrl = "https://docs.google.com/forms/d/e/1FAIpQLScC5-1vIzTTbIpQpDxm15WQLvemFGRnd5XKk5gRPADtGm9Tqg/viewform";
+  const text = "Únete al Reto Virtual de Triatlón Izcalli. Usa el código RayoBikeVirtual en tu formulario de inscripción.";
+  try {
+    if (navigator.share) await navigator.share({ title:"Reto Virtual Izcalli", text, url:formUrl });
+    else { await navigator.clipboard.writeText(`${text} ${formUrl}`); showToast("Invitación copiada."); }
+  } catch (e) { if (e?.name !== "AbortError") window.prompt("Copia esta invitación:", `${text} ${formUrl}`); }
+});
