@@ -1020,10 +1020,10 @@ $("close-self-edit")?.addEventListener("click", () => $("self-edit-dialog").clos
 $("cancel-self-edit")?.addEventListener("click", () => $("self-edit-dialog").close());
 
 $("invite-friend")?.addEventListener("click", async () => {
-  const formUrl = "https://docs.google.com/forms/d/e/1FAIpQLScC5-1vIzTTbIpQpDxm15WQLvemFGRnd5XKk5gRPADtGm9Tqg/viewform";
-  const text = "Únete al Reto Virtual de Triatlón Izcalli. Usa el código RayoBikeVirtual en tu formulario de inscripción.";
+  const shareUrl = "https://retovirtual.rayobiketeam.com/";
+  const text = "Mira este reto virtual e inscríbete con $50 de descuento usando el código RayoBikeVirtual.";
   try {
-    if (navigator.share) await navigator.share({ title:"Reto Virtual Izcalli", text, url:formUrl });
-    else { await navigator.clipboard.writeText(`${text} ${formUrl}`); showToast("Invitación copiada."); }
-  } catch (e) { if (e?.name !== "AbortError") window.prompt("Copia esta invitación:", `${text} ${formUrl}`); }
+    if (navigator.share) await navigator.share({ title:"Reto Virtual Izcalli", text, url:shareUrl });
+    else { await navigator.clipboard.writeText(`${text} ${shareUrl}`); showToast("Invitación copiada."); }
+  } catch (e) { if (e?.name !== "AbortError") window.prompt("Copia esta invitación:", `${text} ${shareUrl}`); }
 });
