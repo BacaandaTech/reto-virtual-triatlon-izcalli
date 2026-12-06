@@ -383,3 +383,5 @@ dialog::backdrop{background:rgba(5,2,4,.76);backdrop-filter:blur(7px)}
 
 /* V21 */
 .participant-notices{display:grid;gap:10px;margin:16px 0}.participant-notice{padding:14px 16px;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:rgba(0,100,169,.14);display:grid;gap:4px}.participant-notice.important{background:rgba(239,37,89,.16);border-color:rgba(239,37,89,.4)}.participant-notice span{color:#e8dde2}.achievement-badges{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}.achievement-badge{padding:8px 12px;border-radius:999px;background:rgba(79,161,33,.14);border:1px solid rgba(125,255,43,.28);font-size:.86rem;font-weight:700}.history-edit{border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#fff;border-radius:10px;padding:7px 10px;cursor:pointer}.dialog-actions{display:flex;justify-content:flex-end;gap:10px}.site-credit>a{color:inherit}.support-highlight .small{margin-top:10px}
+
+.signup-prompt{margin:4px 0 0;text-align:center;color:var(--muted,#cdbfc5);font-size:.95rem}.signup-prompt a{color:#8cf52d;font-weight:800;text-decoration:none}.signup-prompt a:hover{text-decoration:underline}

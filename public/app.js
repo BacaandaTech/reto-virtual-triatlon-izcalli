@@ -1020,7 +1020,7 @@ $("close-self-edit")?.addEventListener("click", () => $("self-edit-dialog").clos
 $("cancel-self-edit")?.addEventListener("click", () => $("self-edit-dialog").close());
 
 $("invite-friend")?.addEventListener("click", async () => {
-  const shareUrl = "https://retovirtual.rayobiketeam.com/";
+  const shareUrl = "https://retovirtual.rayobiketeam.com/bases";
   const text = "Mira este reto virtual e inscríbete con $50 de descuento usando el código RayoBikeVirtual.";
   try {
     if (navigator.share) await navigator.share({ title:"Reto Virtual Izcalli", text, url:shareUrl });
